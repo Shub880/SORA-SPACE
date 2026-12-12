@@ -1,8 +1,8 @@
 /**
  * SORA Space 01: Anime Vault
- * Underground archive watchlist with 3-Tier Live Search (AniList -> Kitsu -> Jikan)
- * and effortless 3-state tracking: To Watch · Watching · Watched.
- * Zero episode counter clutter.
+ * Underground archive watchlist with 3-Tier Live Search (AniList -> Kitsu -> Jikan),
+ * same-page Luxury Dossier Preview Popups before adding, and clean 3-state tracking:
+ * To Watch · Watching · Watched (zero episode counter clutter).
  */
 
 import { getState, updateState, uid } from '../core/store.js';
@@ -35,9 +35,32 @@ function getFallbackStyle(title = '') {
   return FALLBACK_GRADIENTS[hash % FALLBACK_GRADIENTS.length];
 }
 
+function cleanSynopsis(raw = '') {
+  if (!raw) return '';
+  return String(raw)
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/?[^>]+(>|$)/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function formatAiringStatus(st = '') {
+  const map = {
+    FINISHED: 'Completed',
+    RELEASING: 'Airing',
+    NOT_YET_RELEASED: 'Upcoming',
+    CANCELLED: 'Cancelled',
+    HIATUS: 'Hiatus',
+    finished: 'Completed',
+    current: 'Airing',
+    upcoming: 'Upcoming',
+  };
+  return map[st] || st || 'Archive';
+}
+
 /* --------------------------------------------------------------------------
    Resilient 3-Tier Live Anime Search Engine (AniList -> Kitsu -> Jikan)
-   Guarantees instant official covers & metadata even if one API rate-limits.
+   Returns full dossier metadata (banner, synopsis, studio, format, episodes).
    -------------------------------------------------------------------------- */
 async function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
   const ctrl = new AbortController();
@@ -49,42 +72,86 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
   }
 }
 
-async function searchAniList(query, limit = 5) {
-  const gql = `
-    query ($search: String, $perPage: Int) {
-      Page(page: 1, perPage: $perPage) {
-        media(search: $search, type: ANIME, sort: SEARCH_MATCH) {
-          id
-          title { english romaji }
-          seasonYear
-          startDate { year }
-          averageScore
-          genres
-          coverImage { extraLarge large }
+async function searchAniList(query, limit = 6, mode = 'search') {
+  const isTrending = mode === 'trending';
+  const gql = isTrending
+    ? `
+      query ($perPage: Int) {
+        Page(page: 1, perPage: $perPage) {
+          media(type: ANIME, sort: TRENDING_DESC) {
+            id
+            title { english romaji native }
+            description(asHtml: false)
+            season
+            seasonYear
+            startDate { year }
+            format
+            episodes
+            status
+            averageScore
+            genres
+            bannerImage
+            coverImage { extraLarge large }
+            studios(isMain: true) { nodes { name } }
+          }
         }
       }
-    }
-  `;
+    `
+    : `
+      query ($search: String, $perPage: Int) {
+        Page(page: 1, perPage: $perPage) {
+          media(search: $search, type: ANIME, sort: SEARCH_MATCH) {
+            id
+            title { english romaji native }
+            description(asHtml: false)
+            season
+            seasonYear
+            startDate { year }
+            format
+            episodes
+            status
+            averageScore
+            genres
+            bannerImage
+            coverImage { extraLarge large }
+            studios(isMain: true) { nodes { name } }
+          }
+        }
+      }
+    `;
+
   const res = await fetchWithTimeout('https://graphql.anilist.co', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ query: gql, variables: { search: query, perPage: limit } }),
+    body: JSON.stringify({
+      query: gql,
+      variables: isTrending ? { perPage: limit } : { search: query, perPage: limit },
+    }),
   });
   if (!res.ok) throw new Error(`AniList ${res.status}`);
   const data = await res.json();
   const list = data?.data?.Page?.media || [];
   return list.map((m) => ({
     title: m.title?.english || m.title?.romaji || 'Untitled',
+    romaji: m.title?.romaji && m.title?.romaji !== m.title?.english ? m.title.romaji : m.title?.native || '',
     year: m.seasonYear || m.startDate?.year || null,
+    season: m.season || '',
+    format: m.format || 'TV',
+    episodes: m.episodes || null,
+    airingStatus: formatAiringStatus(m.status),
+    studio: m.studios?.nodes?.[0]?.name || 'Studio Archive',
     score: m.averageScore ? Number((m.averageScore / 10).toFixed(1)) : null,
-    genres: (m.genres || []).slice(0, 3).join(' · '),
+    genres: (m.genres || []).slice(0, 4).join(' · '),
+    genresList: (m.genres || []).slice(0, 5),
+    synopsis: cleanSynopsis(m.description),
+    banner: m.bannerImage || '',
     poster: m.coverImage?.extraLarge || m.coverImage?.large || '',
     thumb: m.coverImage?.large || m.coverImage?.extraLarge || '',
     source: 'AniList',
   }));
 }
 
-async function searchKitsu(query, limit = 5) {
+async function searchKitsu(query, limit = 6) {
   const res = await fetchWithTimeout(
     `https://kitsu.io/api/edge/anime?filter[text]=${encodeURIComponent(query)}&page[limit]=${limit}`,
     { headers: { Accept: 'application/vnd.api+json' } }
@@ -98,9 +165,18 @@ async function searchKitsu(query, limit = 5) {
     const year = attr.startDate ? Number(String(attr.startDate).slice(0, 4)) || null : null;
     return {
       title: attr.titles?.en || attr.canonicalTitle || attr.titles?.en_jp || 'Untitled',
+      romaji: attr.titles?.ja_jp || attr.titles?.en_jp || '',
       year,
+      season: '',
+      format: attr.subtype ? String(attr.subtype).toUpperCase() : 'TV',
+      episodes: attr.episodeCount || null,
+      airingStatus: formatAiringStatus(attr.status),
+      studio: 'Kitsu Catalog',
       score: rating,
       genres: attr.subtype ? String(attr.subtype).toUpperCase() : '',
+      genresList: attr.subtype ? [String(attr.subtype).toUpperCase()] : [],
+      synopsis: cleanSynopsis(attr.synopsis || attr.description),
+      banner: attr.coverImage?.large || attr.coverImage?.original || '',
       poster: attr.posterImage?.large || attr.posterImage?.original || attr.posterImage?.medium || '',
       thumb: attr.posterImage?.small || attr.posterImage?.tiny || attr.posterImage?.medium || '',
       source: 'Kitsu',
@@ -108,7 +184,7 @@ async function searchKitsu(query, limit = 5) {
   });
 }
 
-async function searchJikan(query, limit = 5) {
+async function searchJikan(query, limit = 6) {
   const res = await fetchWithTimeout(
     `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(query)}&limit=${limit}`
   );
@@ -117,16 +193,28 @@ async function searchJikan(query, limit = 5) {
   const list = data?.data || [];
   return list.map((item) => ({
     title: item.title_english || item.title || 'Untitled',
+    romaji: item.title_japanese || item.title || '',
     year: item.year || (item.aired?.prop?.from?.year ?? null),
+    season: item.season ? item.season.toUpperCase() : '',
+    format: item.type || 'TV',
+    episodes: item.episodes || null,
+    airingStatus: item.status || 'Archive',
+    studio: item.studios?.[0]?.name || 'Studio Archive',
     score: item.score ? Number(item.score) : null,
     genres: (item.genres || []).slice(0, 3).map((g) => g.name).join(' · '),
+    genresList: (item.genres || []).slice(0, 5).map((g) => g.name),
+    synopsis: cleanSynopsis(item.synopsis),
+    banner: '',
     poster: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || '',
     thumb: item.images?.jpg?.image_url || '',
     source: 'MyAnimeList',
   }));
 }
 
-async function searchLiveAnime(query, limit = 5) {
+async function searchLiveAnime(query, limit = 6, mode = 'search') {
+  if (mode === 'trending') {
+    return searchAniList('', limit, 'trending');
+  }
   const providers = [searchAniList, searchKitsu, searchJikan];
   let lastErr = null;
   for (const fn of providers) {
@@ -152,7 +240,7 @@ export function getAnimeSummary(state) {
   if (!list.length) {
     return {
       primary: 'Empty Vault · Ready to curate',
-      secondary: 'Search live catalog to archive your first title',
+      secondary: 'Search live catalog to inspect and archive titles',
       pct: 0,
     };
   }
@@ -214,14 +302,21 @@ export function renderAnimeSpace(container, _navigate, animateEntrance = true) {
   let gridHtml = '';
   if (!allAnime.length) {
     gridHtml = `
-      <div class="vault-empty-sanctuary glass-surface">
+      <div class="vault-empty-sanctuary glass-surface atelier-corners">
         <div class="portal-rim-sweep" aria-hidden="true"></div>
+        <span class="empty-archive-kicker">ARCHIVE 01 // ZERO ENTRIES</span>
         <div class="empty-prism-orb" aria-hidden="true">${icon('anime')}</div>
         <h2>Your Anime Vault is clean.</h2>
-        <p>Search the live catalog below to pull official covers and ratings, or archive a title manually.</p>
+        <p>Search any title below and click a result to open its full dossier—synopsis, studio, rating, and cover—before deciding to archive it.</p>
         <div class="empty-quick-search">
           <input type="text" id="empty-jikan-input" class="glass-input" placeholder="Search anime (e.g. Date A Live, Monster, Frieren)..." />
           <button type="button" class="btn btn-primary magnetic" id="empty-jikan-btn">${icon('search')} Search</button>
+        </div>
+        <div class="empty-discover-chips" aria-label="Quick live catalog queries">
+          <button type="button" class="discover-chip" data-quick-query="__trending__">Trending Now</button>
+          <button type="button" class="discover-chip" data-quick-query="Psychological">Psychological</button>
+          <button type="button" class="discover-chip" data-quick-query="Cyberpunk">Sci-Fi</button>
+          <button type="button" class="discover-chip" data-quick-query="Seinen">Seinen</button>
         </div>
         <div id="empty-jikan-results" class="empty-quick-results"></div>
         <button type="button" class="btn btn-glass btn-sm" id="btn-empty-manual">${icon('plus')} Or add manually</button>
@@ -349,17 +444,20 @@ export function renderAnimeSpace(container, _navigate, animateEntrance = true) {
   container.querySelector('#btn-empty-add')?.addEventListener('click', () => openAddAnimeModal(() => renderAnimeSpace(container, null, true)));
   container.querySelector('#btn-empty-manual')?.addEventListener('click', () => openAddAnimeModal(() => renderAnimeSpace(container, null, true)));
 
-  // Inline Empty State Live Search (AniList -> Kitsu -> Jikan)
+  // Inline Empty State Live Search (Click any result -> opens Dossier Preview Popup!)
   const emptyInput = container.querySelector('#empty-jikan-input');
   const emptyBtn = container.querySelector('#empty-jikan-btn');
   const emptyResults = container.querySelector('#empty-jikan-results');
 
-  async function runEmptySearch() {
-    const q = emptyInput?.value.trim();
-    if (!q || !emptyResults) return;
-    emptyResults.innerHTML = `<div style="font-size:12px;font-family:var(--font-mono);color:var(--ink-muted);padding:10px 4px;text-align:center;letter-spacing:0.06em;">QUERYING ARCHIVE...</div>`;
+  async function runEmptySearch(overrideQuery = null) {
+    const isTrending = overrideQuery === '__trending__';
+    const q = isTrending ? '' : (overrideQuery ?? emptyInput?.value.trim() ?? '');
+    if (!isTrending && !q) return;
+    if (!emptyResults) return;
+
+    emptyResults.innerHTML = `<div style="font-size:11.5px;font-family:var(--font-mono);color:var(--ink-muted);padding:12px 4px;text-align:center;letter-spacing:0.12em;">QUERYING ARCHIVE...</div>`;
     try {
-      const hits = await searchLiveAnime(q, 5);
+      const hits = await searchLiveAnime(q, 5, isTrending ? 'trending' : 'search');
       if (!hits.length) {
         emptyResults.innerHTML = `<div style="font-size:13px;color:var(--ink-muted);padding:8px 4px;text-align:center;">No matches found — try another title or add manually.</div>`;
         return;
@@ -367,15 +465,14 @@ export function renderAnimeSpace(container, _navigate, animateEntrance = true) {
       emptyResults.innerHTML = hits
         .map(
           (item, idx) => `
-            <div class="jikan-item">
+            <button type="button" class="jikan-item" data-preview-idx="${idx}">
               <img class="jikan-thumb" src="${escapeHtml(item.thumb || item.poster)}" alt="" loading="lazy" />
               <div class="jikan-info">
                 <div class="jikan-title">${escapeHtml(item.title)}</div>
-                <div class="jikan-meta">${item.year || '—'} · Score ${item.score ?? 'N/A'}${item.genres ? ` · ${escapeHtml(item.genres)}` : ''}</div>
+                <div class="jikan-meta">${item.year || '—'} · ${escapeHtml(item.format || 'TV')} · ★ ${item.score ?? 'N/A'}${item.genres ? ` · ${escapeHtml(item.genres)}` : ''}</div>
               </div>
-              <button type="button" class="btn btn-glass btn-sm" data-quick-add="${idx}" data-add-status="watching">Watching</button>
-              <button type="button" class="btn btn-primary btn-sm" data-quick-add="${idx}" data-add-status="planned">+ Watchlist</button>
-            </div>
+              <span class="jikan-inspect-hint">Inspect</span>
+            </button>
           `
         )
         .join('');
@@ -388,26 +485,11 @@ export function renderAnimeSpace(container, _navigate, animateEntrance = true) {
         );
       }
 
-      emptyResults.querySelectorAll('[data-quick-add]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const hit = hits[Number(btn.getAttribute('data-quick-add'))];
-          const st = btn.getAttribute('data-add-status') || 'planned';
+      emptyResults.querySelectorAll('[data-preview-idx]').forEach((row) => {
+        row.addEventListener('click', () => {
+          const hit = hits[Number(row.getAttribute('data-preview-idx'))];
           if (!hit) return;
-          updateState((s) => {
-            s.anime.unshift({
-              id: uid('ani'),
-              title: hit.title,
-              status: st,
-              score: hit.score,
-              genres: hit.genres,
-              year: hit.year,
-              poster: hit.poster,
-              notes: '',
-              updatedAt: Date.now(),
-            });
-          });
-          showToast(`Archived "${hit.title}" (${STATUS_LABELS[st]})`, 'success');
-          renderAnimeSpace(container, null, true);
+          openAnimePreviewModal(hit, () => renderAnimeSpace(container, null, true));
         });
       });
     } catch {
@@ -415,12 +497,19 @@ export function renderAnimeSpace(container, _navigate, animateEntrance = true) {
     }
   }
 
-  emptyBtn?.addEventListener('click', runEmptySearch);
+  emptyBtn?.addEventListener('click', () => runEmptySearch());
   emptyInput?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       runEmptySearch();
     }
+  });
+  container.querySelectorAll('[data-quick-query]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const q = chip.getAttribute('data-quick-query');
+      if (emptyInput && q !== '__trending__') emptyInput.value = q;
+      runEmptySearch(q);
+    });
   });
 
   // Status filter tabs
@@ -481,7 +570,140 @@ export function renderAnimeSpace(container, _navigate, animateEntrance = true) {
 }
 
 /* --------------------------------------------------------------------------
-   Add Anime Modal (3-Tier Live Search + Manual Entry — Zero Episode Fields)
+   Luxury Same-Page Anime Preview Dossier Popup
+   Opens when clicking any search result so the user can inspect full info
+   (banner, cover, studio, score, genres, synopsis) before adding to Vault.
+   -------------------------------------------------------------------------- */
+function openAnimePreviewModal(hit, onAdded) {
+  const modalRoot = document.getElementById('modal-root');
+  if (!modalRoot || !hit) return;
+
+  const existing = (getState().anime || []).find(
+    (a) => a.title.toLowerCase() === (hit.title || '').toLowerCase()
+  );
+  const bannerSrc = hit.banner || hit.poster || '';
+  const isFallbackBanner = !hit.banner && Boolean(hit.poster);
+  const genrePills = (hit.genresList && hit.genresList.length ? hit.genresList : String(hit.genres || '').split('·').map((s) => s.trim()).filter(Boolean))
+    .map((g) => `<span class="dossier-genre-pill">${escapeHtml(g)}</span>`)
+    .join('');
+
+  modalRoot.hidden = false;
+  modalRoot.innerHTML = `
+    <div class="modal-panel dossier-panel atelier-corners" role="dialog" aria-modal="true" aria-labelledby="dossier-title">
+      <div class="dossier-banner">
+        ${
+          bannerSrc
+            ? `<img class="dossier-banner-img ${isFallbackBanner ? 'is-fallback' : ''}" src="${escapeHtml(bannerSrc)}" alt="" />`
+            : ''
+        }
+        <div class="dossier-banner-scrim"></div>
+        <button type="button" class="btn btn-glass btn-icon dossier-close-btn" data-close-modal aria-label="Close preview">${icon('close')}</button>
+      </div>
+
+      <div class="dossier-content">
+        <div class="dossier-hero-row">
+          ${
+            hit.poster
+              ? `<img class="dossier-poster" src="${escapeHtml(hit.poster)}" alt="${escapeHtml(hit.title)} cover" />`
+              : `<div class="dossier-poster" style="background:${getFallbackStyle(hit.title)};"></div>`
+          }
+          <div class="dossier-headline-block">
+            <span class="dossier-kicker">${escapeHtml(hit.source || 'ARCHIVE')} DOSSIER // ${escapeHtml(hit.format || 'TV')}${hit.year ? ` · ${hit.year}` : ''}</span>
+            <h2 class="dossier-title" id="dossier-title">${escapeHtml(hit.title)}</h2>
+            ${hit.romaji ? `<div class="dossier-subtitle">${escapeHtml(hit.romaji)}</div>` : ''}
+          </div>
+        </div>
+
+        <div class="dossier-stats-grid">
+          <div class="dossier-stat-cell">
+            <span class="dossier-stat-lbl">Rating</span>
+            <span class="dossier-stat-val">★ ${hit.score ?? 'N/A'}</span>
+          </div>
+          <div class="dossier-stat-cell">
+            <span class="dossier-stat-lbl">Studio</span>
+            <span class="dossier-stat-val" title="${escapeHtml(hit.studio || '—')}">${escapeHtml(hit.studio || '—')}</span>
+          </div>
+          <div class="dossier-stat-cell">
+            <span class="dossier-stat-lbl">Status</span>
+            <span class="dossier-stat-val">${escapeHtml(hit.airingStatus || 'Archive')}</span>
+          </div>
+          <div class="dossier-stat-cell">
+            <span class="dossier-stat-lbl">Length</span>
+            <span class="dossier-stat-val">${hit.episodes ? `${hit.episodes} eps` : hit.format || '—'}</span>
+          </div>
+        </div>
+
+        ${genrePills ? `<div class="dossier-genres">${genrePills}</div>` : ''}
+
+        <div class="dossier-synopsis-box">
+          <span class="dossier-section-lbl">Synopsis</span>
+          <p class="dossier-synopsis">${escapeHtml(hit.synopsis || 'No synopsis available in the live catalog for this title.')}</p>
+        </div>
+
+        <div class="dossier-actions">
+          <button type="button" class="btn btn-glass btn-sm" data-close-modal>Close</button>
+          <div class="dossier-action-group">
+            ${
+              existing
+                ? `<span class="dossier-genre-pill">Already in Vault (${escapeHtml(STATUS_LABELS[existing.status] || existing.status)})</span>`
+                : `
+                  <button type="button" class="btn btn-glass btn-sm" data-dossier-add="watched">Watched</button>
+                  <button type="button" class="btn btn-glass btn-sm" data-dossier-add="watching">Start Watching</button>
+                  <button type="button" class="btn btn-primary btn-sm" data-dossier-add="planned">${icon('plus')} Add to Watchlist</button>
+                `
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const close = () => {
+    modalRoot.hidden = true;
+    modalRoot.innerHTML = '';
+  };
+
+  if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.gsap.fromTo(
+      modalRoot.querySelector('.dossier-panel'),
+      { autoAlpha: 0, y: 24, scale: 0.965 },
+      { autoAlpha: 1, y: 0, scale: 1, duration: 0.42, ease: 'power3.out' }
+    );
+  }
+
+  modalRoot.querySelectorAll('[data-close-modal]').forEach((b) => b.addEventListener('click', close));
+  modalRoot.addEventListener('click', (e) => {
+    if (e.target === modalRoot) close();
+  });
+
+  modalRoot.querySelectorAll('[data-dossier-add]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const st = btn.getAttribute('data-dossier-add') || 'planned';
+      updateState((s) => {
+        s.anime.unshift({
+          id: uid('ani'),
+          title: hit.title,
+          status: st,
+          score: hit.score,
+          genres: hit.genres,
+          year: hit.year,
+          poster: hit.poster,
+          banner: hit.banner || '',
+          studio: hit.studio || '',
+          synopsis: hit.synopsis || '',
+          notes: '',
+          updatedAt: Date.now(),
+        });
+      });
+      showToast(`Archived "${hit.title}" (${STATUS_LABELS[st]})`, 'success');
+      close();
+      if (onAdded) onAdded();
+    });
+  });
+}
+
+/* --------------------------------------------------------------------------
+   Add Anime Modal (3-Tier Live Search with Dossier Preview + Manual Entry)
    -------------------------------------------------------------------------- */
 function openAddAnimeModal(onSaved) {
   const modalRoot = document.getElementById('modal-root');
@@ -496,7 +718,7 @@ function openAddAnimeModal(onSaved) {
       </div>
       <div class="modal-body">
         <div class="field-group">
-          <label class="field-label" for="jikan-query">Search Live Catalog (auto-fills cover & rating)</label>
+          <label class="field-label" for="jikan-query">Search Live Catalog (click any result to inspect dossier)</label>
           <div class="jikan-search-row">
             <input type="text" id="jikan-query" class="glass-input" placeholder="e.g. Date A Live, Monster, Frieren..." />
             <button type="button" class="btn btn-glass" id="btn-jikan-search">Search</button>
@@ -575,7 +797,7 @@ function openAddAnimeModal(onSaved) {
   async function runModalSearch() {
     const q = queryEl.value.trim();
     if (!q) return;
-    resultsEl.innerHTML = `<div style="font-size:12px;font-family:var(--font-mono);color:var(--ink-muted);padding:8px 4px;letter-spacing:0.06em;">QUERYING ARCHIVE...</div>`;
+    resultsEl.innerHTML = `<div style="font-size:11.5px;font-family:var(--font-mono);color:var(--ink-muted);padding:8px 4px;letter-spacing:0.12em;">QUERYING ARCHIVE...</div>`;
     try {
       const hits = await searchLiveAnime(q, 6);
       if (!hits.length) {
@@ -589,9 +811,9 @@ function openAddAnimeModal(onSaved) {
               <img class="jikan-thumb" src="${escapeHtml(item.thumb || item.poster)}" alt="" loading="lazy" />
               <div class="jikan-info">
                 <div class="jikan-title">${escapeHtml(item.title)}</div>
-                <div class="jikan-meta">${item.year || '—'} · Score ${item.score ?? 'N/A'} · ${escapeHtml(item.source)}</div>
+                <div class="jikan-meta">${item.year || '—'} · ${escapeHtml(item.format || 'TV')} · ★ ${item.score ?? 'N/A'}</div>
               </div>
-              <span class="btn btn-glass btn-sm">Fill</span>
+              <span class="jikan-inspect-hint">Inspect</span>
             </button>
           `
         )
@@ -601,12 +823,7 @@ function openAddAnimeModal(onSaved) {
         btn.addEventListener('click', () => {
           const hit = hits[Number(btn.getAttribute('data-hit-idx'))];
           if (!hit) return;
-          modalRoot.querySelector('#ani-title').value = hit.title || '';
-          modalRoot.querySelector('#ani-score').value = hit.score ?? '';
-          modalRoot.querySelector('#ani-year').value = hit.year ?? '';
-          modalRoot.querySelector('#ani-genres').value = hit.genres || '';
-          modalRoot.querySelector('#ani-poster').value = hit.poster || '';
-          showToast(`Autofilled from ${hit.source}`, 'success');
+          openAnimePreviewModal(hit, onSaved);
         });
       });
     } catch {
@@ -654,7 +871,7 @@ function openAddAnimeModal(onSaved) {
 }
 
 /* --------------------------------------------------------------------------
-   Edit / Detail Modal
+   Edit / Detail Modal for Archived Anime
    -------------------------------------------------------------------------- */
 function openDetailModal(id, onUpdated) {
   const modalRoot = document.getElementById('modal-root');
@@ -663,11 +880,19 @@ function openDetailModal(id, onUpdated) {
 
   modalRoot.hidden = false;
   modalRoot.innerHTML = `
-    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="edit-anime-heading">
+    <div class="modal-panel atelier-corners" role="dialog" aria-modal="true" aria-labelledby="edit-anime-heading">
       <div class="modal-head">
         <h2 id="edit-anime-heading">${escapeHtml(item.title)}</h2>
         <button type="button" class="btn btn-glass btn-icon" data-close-modal aria-label="Close modal">${icon('close')}</button>
       </div>
+      ${
+        item.synopsis
+          ? `<div class="dossier-synopsis-box" style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--divider);">
+              <span class="dossier-section-lbl">${escapeHtml(item.studio ? `${item.studio} // Synopsis` : 'Synopsis')}</span>
+              <p class="dossier-synopsis" style="max-height:110px;">${escapeHtml(item.synopsis)}</p>
+            </div>`
+          : ''
+      }
       <form id="edit-anime-form" class="modal-body">
         <div class="field-group">
           <label class="field-label" for="ed-title">Title</label>

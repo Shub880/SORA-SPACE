@@ -482,13 +482,18 @@ function openSanctuary(task, onExitRefresh) {
 
     root.hidden = false;
     root.innerHTML = `
-      <div class="sanctuary-card glass-surface ${sanctuaryState.running ? 'is-running' : ''}" role="dialog" aria-modal="true" aria-label="Deep Focus Sanctuary">
+      <div class="sanctuary-card glass-surface atelier-corners ${sanctuaryState.running ? 'is-running' : ''}" role="dialog" aria-modal="true" aria-label="Deep Focus Sanctuary">
         <div class="portal-rim-sweep" aria-hidden="true"></div>
         <div class="sanctuary-aura" aria-hidden="true"></div>
+        <span class="empty-archive-kicker">CHRONOMETER // DEEP FOCUS</span>
         <div class="sanctuary-task-name">${escapeHtml(sanctuaryState.taskTitle)}</div>
 
         <div class="sanctuary-ring-wrap">
           <svg class="sanctuary-ring-svg" viewBox="0 0 232 232" aria-hidden="true">
+            ${Array.from({ length: 60 }, (_, i) => {
+              const maj = i % 5 === 0;
+              return `<line x1="116" y1="${maj ? 16 : 19}" x2="116" y2="${maj ? 26 : 24}" stroke="currentColor" stroke-width="${maj ? 1.4 : 0.7}" opacity="${maj ? 0.50 : 0.18}" transform="rotate(${i * 6} 116 116)" />`;
+            }).join('')}
             <circle class="sanctuary-ring-bg" cx="116" cy="116" r="${radius}" />
             <circle
               class="sanctuary-ring-fg"

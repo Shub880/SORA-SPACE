@@ -30,7 +30,15 @@
 
 .glass-surface {
   position: relative;
-  background: var(--glass-bg);
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.011) 0px,
+      rgba(255, 255, 255, 0.011) 1px,
+      transparent 1px,
+      transparent 7px
+    ),
+    var(--glass-bg);
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   border: 1px solid var(--glass-border);
@@ -42,7 +50,6 @@
     var(--shadow-glass);
   overflow: hidden;
   transition: border-color var(--dur-med) var(--ease-liquid),
-              transform var(--dur-med) var(--ease-liquid),
               box-shadow var(--dur-med) var(--ease-liquid);
 }
 
@@ -89,8 +96,43 @@
   z-index: 2;
 }
 
+/* Precision architectural corner registration marks */
+.atelier-corners {
+  background-image:
+    linear-gradient(to right, rgba(226, 232, 244, 0.34) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(226, 232, 244, 0.34) 1px, transparent 1px),
+    linear-gradient(to left, rgba(226, 232, 244, 0.34) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(226, 232, 244, 0.34) 1px, transparent 1px),
+    linear-gradient(to right, rgba(226, 232, 244, 0.24) 1px, transparent 1px),
+    linear-gradient(to top, rgba(226, 232, 244, 0.24) 1px, transparent 1px),
+    linear-gradient(to left, rgba(226, 232, 244, 0.24) 1px, transparent 1px),
+    linear-gradient(to top, rgba(226, 232, 244, 0.24) 1px, transparent 1px),
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.011) 0px,
+      rgba(255, 255, 255, 0.011) 1px,
+      transparent 1px,
+      transparent 7px
+    ),
+    var(--glass-bg);
+  background-size:
+    12px 12px, 12px 12px,
+    12px 12px, 12px 12px,
+    12px 12px, 12px 12px,
+    12px 12px, 12px 12px,
+    100% 100%, 100% 100%;
+  background-position:
+    14px 14px, 14px 14px,
+    calc(100% - 14px) 14px, calc(100% - 14px) 14px,
+    14px calc(100% - 14px), 14px calc(100% - 14px),
+    calc(100% - 14px) calc(100% - 14px), calc(100% - 14px) calc(100% - 14px),
+    0 0, 0 0;
+  background-repeat: no-repeat;
+}
+
 .glass-interactive {
   background-clip: padding-box;
+  will-change: transform;
 }
 
 .glass-interactive:hover {
@@ -99,7 +141,7 @@
     inset 0 1px 0 0 var(--glass-specular-top),
     inset 1px 0 0 0 var(--glass-specular-left),
     inset 0 -1px 0 0 var(--glass-bevel-bottom),
-    0 32px 72px -22px rgba(0, 0, 0, 0.94);
+    0 34px 76px -22px rgba(0, 0, 0, 0.94);
 }
 
 [data-theme="glacier"] .glass-interactive:hover {
@@ -372,9 +414,9 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(2, 2, 4, 0.78);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(2, 2, 4, 0.80);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
 }
 
 .modal-root[hidden] {
@@ -383,8 +425,8 @@
 
 .modal-panel {
   width: 100%;
-  max-width: 560px;
-  max-height: min(86dvh, 760px);
+  max-width: 580px;
+  max-height: min(88dvh, 780px);
   overflow-y: auto;
   background: var(--glass-bg-modal);
   backdrop-filter: blur(var(--glass-blur-heavy));
@@ -393,7 +435,7 @@
   border-radius: var(--radius-xl);
   box-shadow:
     inset 0 1px 0 var(--glass-specular-top),
-    0 36px 90px -20px rgba(0, 0, 0, 0.88);
+    0 36px 96px -20px rgba(0, 0, 0, 0.92);
   padding: 28px 30px;
 }
 
