@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Apple Liquid Glass Engine — Optical Refraction, Animated Specular Rims & Dock
+   SORA Smoked Sapphire-Crystal Glass Engine & Floating Precision Dock
    ========================================================================== */
 
 .ambient-vignette {
@@ -8,9 +8,9 @@
   z-index: 1;
   pointer-events: none;
   background: radial-gradient(
-    ellipse 85% 85% at 50% 42%,
-    transparent 35%,
-    rgba(2, 4, 9, 0.62) 100%
+    ellipse 78% 78% at 50% 42%,
+    transparent 24%,
+    rgba(2, 2, 4, 0.78) 100%
   );
 }
 
@@ -18,7 +18,7 @@
   background: radial-gradient(
     ellipse 85% 85% at 50% 42%,
     transparent 45%,
-    rgba(195, 214, 238, 0.34) 100%
+    rgba(190, 194, 202, 0.28) 100%
   );
 }
 
@@ -31,12 +31,12 @@
 .glass-surface {
   position: relative;
   background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(1.04);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(1.04);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   box-shadow:
-    inset 0 1.25px 0 0 var(--glass-specular-top),
+    inset 0 1px 0 0 var(--glass-specular-top),
     inset 1px 0 0 0 var(--glass-specular-left),
     inset 0 -1px 0 0 var(--glass-bevel-bottom),
     var(--shadow-glass);
@@ -46,7 +46,7 @@
               box-shadow var(--dur-med) var(--ease-liquid);
 }
 
-/* Cursor-reactive optical sheen layer */
+/* Cursor-reactive cold metallic sheen */
 .glass-surface::before {
   content: '';
   position: absolute;
@@ -54,34 +54,34 @@
   border-radius: inherit;
   pointer-events: none;
   background: radial-gradient(
-    460px circle at var(--mx, 50%) var(--my, 0%),
+    420px circle at var(--mx, 50%) var(--my, 0%),
     var(--sheen-color) 0%,
-    transparent 62%
+    transparent 60%
   );
   opacity: var(--sheen-opacity, 0);
   transition: opacity var(--dur-med) ease;
   z-index: 1;
 }
 
-/* Prismatic Liquid Glass top caustic rim */
+/* Razor-thin brushed titanium top edge catchlight */
 .glass-surface::after {
   content: '';
   position: absolute;
   top: 0;
-  left: 8%;
-  right: 8%;
-  height: 1.5px;
+  left: 10%;
+  right: 10%;
+  height: 1px;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.72) 26%,
-    rgba(165, 218, 255, 0.85) 50%,
-    rgba(255, 214, 152, 0.66) 74%,
+    rgba(226, 232, 244, 0.28) 28%,
+    rgba(244, 247, 255, 0.50) 50%,
+    rgba(226, 232, 244, 0.28) 72%,
     transparent 100%
   );
   pointer-events: none;
   z-index: 3;
-  opacity: 0.82;
+  opacity: 0.72;
 }
 
 .glass-surface > * {
@@ -89,7 +89,6 @@
   z-index: 2;
 }
 
-/* Animated crystal refraction border on hover */
 .glass-interactive {
   background-clip: padding-box;
 }
@@ -97,56 +96,56 @@
 .glass-interactive:hover {
   border-color: var(--glass-border-strong);
   box-shadow:
-    inset 0 1.5px 0 0 var(--glass-specular-top),
+    inset 0 1px 0 0 var(--glass-specular-top),
     inset 1px 0 0 0 var(--glass-specular-left),
     inset 0 -1px 0 0 var(--glass-bevel-bottom),
-    0 28px 66px -18px rgba(0, 0, 0, 0.86),
-    0 0 0 1px rgba(255, 255, 255, 0.14);
+    0 32px 72px -22px rgba(0, 0, 0, 0.94);
 }
 
 [data-theme="glacier"] .glass-interactive:hover {
   box-shadow:
-    inset 0 1.5px 0 0 var(--glass-specular-top),
+    inset 0 1px 0 0 var(--glass-specular-top),
     inset 1px 0 0 0 var(--glass-specular-left),
     inset 0 -1px 0 0 var(--glass-bevel-bottom),
-    0 26px 56px -20px rgba(15, 34, 66, 0.24),
-    0 6px 18px -4px rgba(15, 34, 66, 0.11);
+    0 26px 56px -20px rgba(10, 12, 18, 0.18),
+    0 6px 18px -4px rgba(10, 12, 18, 0.08);
 }
 
-/* Luminous rotating rim ring for hero/portal cards */
+/* Chamfered platinum bezel reflection sweep */
 .portal-rim-sweep {
   position: absolute;
   inset: -1px;
   border-radius: inherit;
-  padding: 1.25px;
+  padding: 1px;
   background: conic-gradient(
     from var(--rim-angle),
     transparent 0deg,
-    var(--rim-glow-a) 45deg,
-    transparent 110deg,
-    var(--rim-glow-b) 215deg,
-    transparent 290deg
+    var(--rim-glow-a) 38deg,
+    transparent 96deg,
+    var(--rim-glow-b) 210deg,
+    transparent 280deg
   );
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
-  opacity: 0.32;
-  transition: opacity var(--dur-med) ease;
-  animation: spin-rim 9s linear infinite;
+  opacity: 0.26;
+  transition: opacity var(--dur-slow) ease;
+  animation: spin-rim 12s linear infinite;
   z-index: 3;
 }
 
-.portal-card:hover .portal-rim-sweep {
-  opacity: 0.92;
+.portal-card:hover .portal-rim-sweep,
+.vault-empty-sanctuary:hover .portal-rim-sweep {
+  opacity: 0.78;
 }
 
-/* Floating Liquid Pill */
+/* Floating Smoked Glass Pill */
 .glass-pill {
   position: relative;
   background: var(--glass-bg-strong);
-  backdrop-filter: blur(36px) saturate(210%);
-  -webkit-backdrop-filter: blur(36px) saturate(210%);
+  backdrop-filter: blur(32px) saturate(130%);
+  -webkit-backdrop-filter: blur(32px) saturate(130%);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-pill);
   box-shadow:
@@ -191,10 +190,10 @@
   justify-content: center;
   gap: 10px;
   height: 44px;
-  padding: 0 18px 0 13px;
-  font-weight: 700;
-  font-size: var(--text-sm);
-  letter-spacing: 0.08em;
+  padding: 0 18px 0 14px;
+  font-weight: 600;
+  font-size: var(--text-xs);
+  letter-spacing: 0.18em;
   flex-shrink: 0;
   transition: border-color var(--dur-fast) ease;
 }
@@ -203,13 +202,24 @@
   border-color: var(--glass-border-strong);
 }
 
+/* Machined Titanium Aperture Emblem (Zero Neon Glow) */
 .brand-orb {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 30%, #FFFFFF 0%, #7CC4FF 42%, #1D4ED8 100%);
-  box-shadow: 0 0 16px rgba(99, 184, 255, 0.7);
+  background: conic-gradient(from 45deg, #2A2E38, #D9DEE8, #4A505E, #EFF2F7, #2A2E38);
+  padding: 2.5px;
   flex-shrink: 0;
+  position: relative;
+}
+
+.brand-orb::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--bg-base);
 }
 
 /* Center Floating Space Switcher */
@@ -218,7 +228,7 @@
   display: inline-flex;
   align-items: center;
   padding: 4px;
-  height: 46px;
+  height: 44px;
   gap: 2px;
   min-width: 0;
 }
@@ -232,7 +242,7 @@
   background: var(--glass-bg-hover);
   border: 1px solid var(--glass-border-strong);
   box-shadow: inset 0 1px 0 var(--glass-specular-top);
-  transition: transform 380ms var(--ease-liquid), width 380ms var(--ease-liquid), opacity var(--dur-fast) ease;
+  transition: transform 420ms var(--ease-liquid), width 420ms var(--ease-liquid), opacity var(--dur-fast) ease;
   pointer-events: none;
   z-index: 0;
   opacity: 0;
@@ -244,11 +254,12 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 36px;
+  height: 34px;
   padding: 0 16px;
   border-radius: var(--radius-pill);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: 500;
+  letter-spacing: 0.03em;
   color: var(--ink-secondary);
   transition: color var(--dur-fast) ease;
   white-space: nowrap;
@@ -264,9 +275,10 @@
 }
 
 .switcher-btn svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
+  opacity: 0.82;
 }
 
 /* Right Actions */
@@ -293,8 +305,8 @@
 }
 
 .icon-pill svg {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
 }
 
 /* --------------------------------------------------------------------------
@@ -304,7 +316,7 @@
   position: fixed;
   bottom: 24px;
   left: 50%;
-  transform: translateX(-50%) translateY(20px) scale(0.95);
+  transform: translateX(-50%) translateY(20px) scale(0.96);
   z-index: 90;
   display: inline-flex;
   align-items: center;
@@ -313,21 +325,22 @@
   padding: 11px 20px;
   border-radius: var(--radius-pill);
   background: var(--glass-bg-modal);
-  backdrop-filter: blur(36px) saturate(210%);
-  -webkit-backdrop-filter: blur(36px) saturate(210%);
+  backdrop-filter: blur(36px);
+  -webkit-backdrop-filter: blur(36px);
   border: 1px solid var(--glass-border-strong);
   box-shadow:
     inset 0 1px 0 var(--glass-specular-top),
-    0 20px 44px -10px rgba(0, 0, 0, 0.6);
-  font-size: var(--text-sm);
+    0 20px 44px -10px rgba(0, 0, 0, 0.76);
+  font-size: var(--text-xs);
   font-weight: 500;
+  letter-spacing: 0.02em;
   color: var(--ink-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   opacity: 0;
   pointer-events: none;
-  transition: transform 360ms var(--ease-liquid), opacity 280ms ease;
+  transition: transform 380ms var(--ease-liquid), opacity 280ms ease;
 }
 
 .toast-island.is-visible {
@@ -337,10 +350,10 @@
 }
 
 .toast-dot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--accent-sapphire);
+  background: var(--ink-primary);
   flex-shrink: 0;
 }
 
@@ -359,9 +372,9 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(2, 4, 10, 0.68);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(2, 2, 4, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .modal-root[hidden] {
@@ -370,18 +383,18 @@
 
 .modal-panel {
   width: 100%;
-  max-width: 580px;
+  max-width: 560px;
   max-height: min(86dvh, 760px);
   overflow-y: auto;
   background: var(--glass-bg-modal);
-  backdrop-filter: blur(var(--glass-blur-heavy)) saturate(210%);
-  -webkit-backdrop-filter: blur(var(--glass-blur-heavy)) saturate(210%);
+  backdrop-filter: blur(var(--glass-blur-heavy));
+  -webkit-backdrop-filter: blur(var(--glass-blur-heavy));
   border: 1px solid var(--glass-border-strong);
   border-radius: var(--radius-xl);
   box-shadow:
     inset 0 1px 0 var(--glass-specular-top),
-    0 32px 84px -20px rgba(0, 0, 0, 0.78);
-  padding: 26px 28px;
+    0 36px 90px -20px rgba(0, 0, 0, 0.88);
+  padding: 28px 30px;
 }
 
 .modal-head {
@@ -389,12 +402,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 22px;
 }
 
 .modal-head h2 {
   font-size: var(--text-xl);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.025em;
 }
 

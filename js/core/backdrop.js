@@ -1,8 +1,8 @@
 /**
- * SORA WebGL2 GLSL ES 3.00 Liquid Caustic & Silk Refraction Backdrop
- * Renders domain-warped FBM liquid light ribbons with razor-sharp obsidian
- * depth, sapphire/amber optical filaments, and pointer-reactive refraction.
- * Automatically falls back to hardware-accelerated Canvas 2D if WebGL2 is unavailable.
+ * SORA WebGL2 GLSL ES 3.00 Obsidian Silk & Brushed Titanium Backdrop
+ * Renders slow, monolithic domain-warped charcoal currents with whisper-subtle
+ * cold titanium specular ridges and micro-cinema grain (zero banding, zero neon).
+ * Automatically falls back to monochrome Canvas 2D if WebGL2 is unavailable.
  */
 
 const VERT_SRC = `#version 300 es
@@ -29,7 +29,7 @@ out vec4 fragColor;
 uniform vec2 uRes;
 uniform float uTime;
 uniform vec2 uMouse;
-uniform float uLightMode; // 0.0 = Obsidian Dark, 1.0 = Glacier Light
+uniform float uLightMode; // 0.0 = Obsidian Dark, 1.0 = Architectural Alabaster
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -66,57 +66,63 @@ void main() {
   vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
   vec2 m = (uMouse - 0.5) * vec2(aspect, 1.0);
 
-  float t = uTime * 0.14;
+  // Deliberate, slow horological drift
+  float t = uTime * 0.085;
 
-  // Pointer optical gravitational warp
+  // Restrained pointer optical warp
   vec2 dM = p - m;
   float mDist = length(dM);
-  p += normalize(dM + 0.0001) * (0.065 * exp(-mDist * 2.4));
+  p += normalize(dM + 0.0001) * (0.042 * exp(-mDist * 2.6));
 
-  // Two-stage domain-warped liquid currents
+  // Two-stage domain-warped obsidian silk
   vec2 q = vec2(
-    fbm(p * 1.45 + vec2(t * 0.6, -t * 0.4)),
-    fbm(p * 1.45 + vec2(-t * 0.5, t * 0.7) + vec2(5.2, 1.3))
+    fbm(p * 1.35 + vec2(t * 0.5, -t * 0.35)),
+    fbm(p * 1.35 + vec2(-t * 0.4, t * 0.55) + vec2(5.2, 1.3))
   );
 
   vec2 r = vec2(
-    fbm(p * 1.8 + 2.4 * q + vec2(1.7, 9.2) + t * 0.35),
-    fbm(p * 1.8 + 2.4 * q + vec2(8.3, 2.8) - t * 0.28)
+    fbm(p * 1.65 + 2.1 * q + vec2(1.7, 9.2) + t * 0.25),
+    fbm(p * 1.65 + 2.1 * q + vec2(8.3, 2.8) - t * 0.22)
   );
 
-  float f = fbm(p * 1.6 + 2.2 * r);
+  float f = fbm(p * 1.5 + 1.9 * r);
 
-  // Sharp caustic specular ridges
-  float ridge1 = pow(clamp(1.0 - abs(f * 2.0 - 1.0), 0.0, 1.0), 3.4);
-  float ridge2 = pow(clamp(1.0 - abs(length(q) - 0.82), 0.0, 1.0), 4.0);
+  // Hairline metallic caustic ridges
+  float ridge1 = pow(clamp(1.0 - abs(f * 2.0 - 1.0), 0.0, 1.0), 4.6);
+  float ridge2 = pow(clamp(1.0 - abs(length(q) - 0.84), 0.0, 1.0), 5.2);
 
-  // --- Obsidian Dark Palette (Deep Abyss + Electric Sapphire + Molten Amber + Mercury) ---
-  vec3 darkBase = vec3(0.012, 0.018, 0.036);
-  vec3 darkSapphire = vec3(0.11, 0.46, 0.92);
-  vec3 darkCyan = vec3(0.16, 0.72, 0.86);
-  vec3 darkAmber = vec3(0.92, 0.54, 0.16);
-  vec3 darkSpec = vec3(0.76, 0.90, 1.0);
+  // --- Obsidian Dark Luxury Palette (Absolute Obsidian + Charcoal + Smoked Graphite + Cold Titanium) ---
+  vec3 obsidian    = vec3(0.015, 0.016, 0.020);
+  vec3 charcoal    = vec3(0.052, 0.056, 0.066);
+  vec3 graphite    = vec3(0.112, 0.118, 0.134);
+  vec3 titanium    = vec3(0.780, 0.810, 0.865);
 
-  vec3 colDark = darkBase;
-  colDark = mix(colDark, darkSapphire * 0.52, smoothstep(0.22, 0.78, f));
-  colDark = mix(colDark, darkCyan * 0.44, smoothstep(0.35, 0.88, q.x) * 0.65);
-  colDark += darkAmber * 0.36 * smoothstep(0.45, 0.92, r.y) * smoothstep(-0.3, 0.85, p.x);
-  colDark += darkSpec * (ridge1 * 0.16 + ridge2 * 0.12);
-  colDark += darkSapphire * 0.14 * exp(-mDist * 3.0);
+  vec3 colDark = obsidian;
+  colDark = mix(colDark, charcoal, smoothstep(0.18, 0.78, f));
+  colDark = mix(colDark, graphite, smoothstep(0.42, 0.90, r.x) * 0.58);
+  colDark += titanium * (ridge1 * 0.085 + ridge2 * 0.055);
 
-  // --- Glacier Light Palette (Pearl Mist + Ice Azure + Warm Champagne) ---
-  vec3 lightBase = vec3(0.925, 0.948, 0.980);
-  vec3 lightAzure = vec3(0.54, 0.78, 0.98);
-  vec3 lightChampagne = vec3(0.98, 0.82, 0.60);
-  vec3 lightMint = vec3(0.68, 0.90, 0.88);
+  // Subtle overhead studio slit light + soft cursor steel reflection
+  float studioSlit = exp(-pow(p.y - 0.38, 2.0) * 5.2) * exp(-pow(p.x, 2.0) * 1.2);
+  colDark += vec3(0.10, 0.11, 0.13) * studioSlit * 0.45;
+  colDark += titanium * 0.032 * exp(-mDist * 3.4);
 
-  vec3 colLight = lightBase;
-  colLight = mix(colLight, lightAzure, smoothstep(0.25, 0.82, f) * 0.38);
-  colLight = mix(colLight, lightChampagne, smoothstep(0.40, 0.90, r.y) * 0.36 * smoothstep(-0.4, 0.9, p.x));
-  colLight = mix(colLight, lightMint, smoothstep(0.45, 0.92, q.y) * 0.22);
-  colLight += vec3(1.0) * (ridge1 * 0.18);
+  // --- Glacier Light Palette (Cold Architectural Alabaster & Brushed Steel) ---
+  vec3 alabaster = vec3(0.925, 0.930, 0.940);
+  vec3 silverFog = vec3(0.835, 0.846, 0.864);
+  vec3 slateMist = vec3(0.755, 0.770, 0.794);
+
+  vec3 colLight = alabaster;
+  colLight = mix(colLight, silverFog, smoothstep(0.22, 0.82, f) * 0.62);
+  colLight = mix(colLight, slateMist, smoothstep(0.42, 0.90, r.y) * 0.32);
+  colLight += vec3(1.0) * (ridge1 * 0.14);
 
   vec3 color = mix(colDark, colLight, uLightMode);
+
+  // Barely perceptible cinema micro-grain (eliminates 8-bit dark banding)
+  float grain = (hash(gl_FragCoord.xy + vec2(fract(uTime) * 37.0, 19.0)) - 0.5) * 0.013;
+  color = clamp(color + grain, 0.0, 1.0);
+
   fragColor = vec4(color, 1.0);
 }
 `;
@@ -152,18 +158,17 @@ function initCanvas2DFallback(canvas) {
     const w = canvas.width;
     const h = canvas.height;
     const isLight = theme === 'glacier';
-    ctx.fillStyle = isLight ? '#ECF2FA' : '#03050A';
+    ctx.fillStyle = isLight ? '#ECEEF1' : '#040406';
     ctx.fillRect(0, 0, w, h);
 
     const orbs = isLight
       ? [
-          [0.2 + Math.sin(t) * 0.08, 0.25, 0.5, 'rgba(110,185,255,0.38)'],
-          [0.82 + Math.cos(t * 0.8) * 0.07, 0.3, 0.45, 'rgba(255,198,125,0.36)'],
+          [0.25 + Math.sin(t) * 0.06, 0.25, 0.5, 'rgba(180,186,198,0.28)'],
+          [0.78 + Math.cos(t * 0.8) * 0.05, 0.65, 0.48, 'rgba(205,210,220,0.32)'],
         ]
       : [
-          [0.2 + Math.sin(t) * 0.08, 0.25, 0.5, 'rgba(42,132,248,0.34)'],
-          [0.82 + Math.cos(t * 0.8) * 0.07, 0.3, 0.46, 'rgba(235,142,46,0.26)'],
-          [0.5, 0.85, 0.52, 'rgba(30,180,200,0.22)'],
+          [0.24 + Math.sin(t) * 0.06, 0.22, 0.52, 'rgba(128,136,154,0.11)'],
+          [0.78 + Math.cos(t * 0.7) * 0.05, 0.62, 0.48, 'rgba(86,92,108,0.12)'],
         ];
 
     for (const [ox, oy, rad, col] of orbs) {
@@ -176,7 +181,7 @@ function initCanvas2DFallback(canvas) {
   }
 
   function loop() {
-    t += 0.004;
+    t += 0.0025;
     draw();
     rafId = requestAnimationFrame(loop);
   }
@@ -230,7 +235,6 @@ export function initAmbientBackdrop(canvas) {
   const startTime = performance.now();
 
   function resize() {
-    // Cap pixel ratio at 1.0 for buttery 60fps on fullscreen fragment shaders
     const dpr = Math.min(window.devicePixelRatio || 1, 1.0);
     canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
     canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
@@ -244,9 +248,9 @@ export function initAmbientBackdrop(canvas) {
   }
 
   function render(now) {
-    mouse.x += (mouse.tx - mouse.x) * 0.05;
-    mouse.y += (mouse.ty - mouse.y) * 0.05;
-    lightCurrent += (lightTarget - lightCurrent) * 0.08;
+    mouse.x += (mouse.tx - mouse.x) * 0.04;
+    mouse.y += (mouse.ty - mouse.y) * 0.04;
+    lightCurrent += (lightTarget - lightCurrent) * 0.07;
 
     const elapsed = reduceMotion ? 4.2 : (now - startTime) * 0.001;
 
