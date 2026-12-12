@@ -1,0 +1,361 @@
+/* ==========================================================================
+   Hub Portal — Full-Viewport Spatial Space Chooser
+   ========================================================================== */
+
+.hub-view {
+  min-height: calc(100dvh - var(--header-height) - 112px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 32px;
+}
+
+.hub-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 24px;
+}
+
+.hub-greeting-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hub-date-line {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-secondary);
+  letter-spacing: 0.01em;
+}
+
+.hub-headline {
+  font-size: clamp(2.25rem, 4.1vw, 3.75rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+  color: var(--ink-primary);
+}
+
+.hub-headline .serif-accent {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: -0.01em;
+  font-size: 1.1em;
+}
+
+.hub-clock-block {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.hub-clock-time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.9rem, 3.2vw, 2.75rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--ink-primary);
+}
+
+.hub-clock-meta {
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+/* Spatial Two-Portal Grid */
+.portal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.portal-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 364px;
+  padding: 32px;
+  cursor: pointer;
+  text-align: left;
+  border-radius: var(--radius-xl);
+}
+
+.portal-card:hover {
+  transform: translateY(-4px);
+}
+
+.portal-card:active {
+  transform: translateY(-1px) scale(0.992);
+}
+
+/* Internal optical refraction aura per space */
+.portal-aura {
+  position: absolute;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: 0.28;
+  pointer-events: none;
+  top: -90px;
+  right: -60px;
+  transition: opacity var(--dur-slow) ease, transform var(--dur-slow) var(--ease-liquid);
+  z-index: 0;
+}
+
+.portal-card:hover .portal-aura {
+  opacity: 0.44;
+  transform: scale(1.1);
+}
+
+.portal-card[data-accent="sapphire"] .portal-aura {
+  background: radial-gradient(circle, #5EB5FF 0%, transparent 70%);
+}
+
+.portal-card[data-accent="amber"] .portal-aura {
+  background: radial-gradient(circle, #F5B056 0%, transparent 70%);
+}
+
+.portal-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.portal-icon-box {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--glass-bg-subtle);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: inset 0 1px 0 var(--glass-specular-top);
+  color: var(--ink-primary);
+}
+
+.portal-icon-box svg {
+  width: 24px;
+  height: 24px;
+}
+
+.portal-card[data-accent="sapphire"] .portal-icon-box {
+  color: var(--accent-sapphire);
+}
+
+.portal-card[data-accent="amber"] .portal-icon-box {
+  color: var(--accent-amber);
+}
+
+.portal-shortcut {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-subtle);
+}
+
+.portal-body {
+  margin-top: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.portal-title {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  color: var(--ink-primary);
+}
+
+.portal-desc {
+  font-size: var(--text-base);
+  color: var(--ink-secondary);
+  max-width: 38ch;
+  line-height: 1.55;
+}
+
+/* Live Pulse Meter inside Portal */
+.portal-meter-wrap {
+  margin-top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.portal-meter-track {
+  width: 100%;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-bg-subtle);
+  overflow: hidden;
+}
+
+.portal-meter-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width 480ms var(--ease-liquid);
+}
+
+.portal-card[data-accent="sapphire"] .portal-meter-fill {
+  background: linear-gradient(90deg, var(--accent-sapphire), #9CD6FF);
+}
+
+.portal-card[data-accent="amber"] .portal-meter-fill {
+  background: linear-gradient(90deg, var(--accent-amber), var(--accent-emerald));
+}
+
+.portal-footer {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--divider);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.portal-live-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.portal-stat-primary {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.portal-stat-secondary {
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.portal-enter-arrow {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--glass-bg-subtle);
+  border: 1px solid var(--glass-border);
+  color: var(--ink-primary);
+  transition: transform var(--dur-med) var(--ease-liquid), background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+
+.portal-card:hover .portal-enter-arrow {
+  transform: translateX(4px);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  border-color: transparent;
+}
+
+.portal-enter-arrow svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Extensible Architecture Footer Bar */
+.hub-extension-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 15px 22px;
+  border-radius: var(--radius-lg);
+  flex-wrap: wrap;
+}
+
+.hub-extension-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--text-sm);
+  color: var(--ink-secondary);
+}
+
+.hub-extension-info svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent-sapphire);
+  flex-shrink: 0;
+}
+
+.hub-extension-code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--ink-primary);
+  background: var(--glass-bg-subtle);
+  border: 1px solid var(--glass-border);
+  padding: 3px 8px;
+  border-radius: 7px;
+}
+
+.hub-shortcuts-hint {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.kbd-chip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-subtle);
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 860px) {
+  .hub-intro {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .hub-clock-block {
+    text-align: left;
+    align-items: flex-start;
+  }
+  .portal-grid {
+    grid-template-columns: 1fr;
+  }
+  .portal-card {
+    min-height: 290px;
+    padding: 26px;
+  }
+}
+
+@media (max-width: 540px) {
+  .hub-shortcuts-hint {
+    display: none;
+  }
+  .portal-card {
+    padding: 22px;
+    min-height: 260px;
+  }
+}
