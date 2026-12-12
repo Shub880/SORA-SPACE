@@ -1,7 +1,8 @@
 /**
  * SORA Space 01: Anime Vault
- * Watchlist tracker with Live Jikan (MyAnimeList) Search, episode steppers,
- * status filters, personal notes, and persistent localStorage state.
+ * Pure, distraction-free watchlist with Live MyAnimeList (Jikan) search
+ * and effortless 3-state tracking: To Watch · Watching · Watched.
+ * Zero episode counter clutter.
  */
 
 import { getState, updateState, uid } from '../core/store.js';
@@ -11,25 +12,21 @@ import { showToast, escapeHtml } from '../core/toast.js';
 const STATUS_META = [
   { id: 'all', label: 'All' },
   { id: 'watching', label: 'Watching' },
-  { id: 'planned', label: 'Plan to Watch' },
-  { id: 'completed', label: 'Completed' },
-  { id: 'on_hold', label: 'On Hold' },
-  { id: 'dropped', label: 'Dropped' },
+  { id: 'planned', label: 'To Watch' },
+  { id: 'watched', label: 'Watched' },
 ];
 
 const STATUS_LABELS = {
+  planned: 'To Watch',
   watching: 'Watching',
-  planned: 'Plan to Watch',
-  completed: 'Completed',
-  on_hold: 'On Hold',
-  dropped: 'Dropped',
+  watched: 'Watched',
 };
 
 const FALLBACK_GRADIENTS = [
-  'radial-gradient(circle at 22% 24%, rgba(94, 181, 255, 0.34), transparent 58%), linear-gradient(145deg, #0B1528, #182944)',
-  'radial-gradient(circle at 78% 22%, rgba(245, 176, 86, 0.32), transparent 58%), linear-gradient(145deg, #16141C, #2A2118)',
-  'radial-gradient(circle at 28% 72%, rgba(74, 222, 128, 0.28), transparent 58%), linear-gradient(145deg, #0C1A1C, #16302E)',
-  'radial-gradient(circle at 74% 70%, rgba(255, 123, 114, 0.30), transparent 58%), linear-gradient(145deg, #1B1218, #2B1D24)',
+  'radial-gradient(circle at 22% 24%, rgba(99, 184, 255, 0.38), transparent 58%), linear-gradient(155deg, #071224, #142844)',
+  'radial-gradient(circle at 78% 22%, rgba(247, 181, 87, 0.34), transparent 58%), linear-gradient(155deg, #161114, #2B1F16)',
+  'radial-gradient(circle at 28% 72%, rgba(74, 222, 128, 0.30), transparent 58%), linear-gradient(155deg, #09191B, #132F2D)',
+  'radial-gradient(circle at 74% 70%, rgba(255, 123, 114, 0.32), transparent 58%), linear-gradient(155deg, #191016, #2B1A22)',
 ];
 
 function getFallbackStyle(title = '') {
@@ -46,15 +43,21 @@ let filterState = {
 
 export function getAnimeSummary(state) {
   const list = state.anime || [];
+  if (!list.length) {
+    return {
+      primary: 'Empty Vault · Ready to curate',
+      secondary: 'Search MyAnimeList live to add your first anime',
+      pct: 0,
+    };
+  }
   const watching = list.filter((a) => a.status === 'watching');
+  const watched = list.filter((a) => a.status === 'watched');
   const planned = list.filter((a) => a.status === 'planned');
-  const top = watching[0] || planned[0];
-  const pct = top && top.total > 0 ? Math.round(((top.watched || 0) / top.total) * 100) : 0;
+  const pct = Math.round((watched.length / list.length) * 100);
+  const spotlight = watching[0] || planned[0] || watched[0];
   return {
-    primary: `${watching.length} Watching · ${planned.length} Planned`,
-    secondary: top
-      ? `Up next: ${top.title} (Ep ${Math.min((top.watched || 0) + 1, top.total || (top.watched || 0) + 1)})`
-      : 'Your watchlist is empty — add your first title',
+    primary: `${watching.length} Watching · ${watched.length} Watched`,
+    secondary: spotlight ? `Spotlight: ${spotlight.title}` : `${planned.length} in To Watch`,
     pct,
   };
 }
@@ -76,17 +79,12 @@ function getFilteredAnime(list) {
   items.sort((a, b) => {
     if (filterState.sort === 'score') return (b.score || 0) - (a.score || 0);
     if (filterState.sort === 'title') return a.title.localeCompare(b.title);
-    if (filterState.sort === 'progress') {
-      const pa = a.total ? a.watched / a.total : 0;
-      const pb = b.total ? b.watched / b.total : 0;
-      return pb - pa;
-    }
     return (b.updatedAt || 0) - (a.updatedAt || 0);
   });
   return items;
 }
 
-export function renderAnimeSpace(container) {
+export function renderAnimeSpace(container, _navigate, animateEntrance = true) {
   const state = getState();
   const allAnime = state.anime || [];
   const filtered = getFilteredAnime(allAnime);
@@ -95,8 +93,6 @@ export function renderAnimeSpace(container) {
     acc[s.id] = s.id === 'all' ? allAnime.length : allAnime.filter((a) => a.status === s.id).length;
     return acc;
   }, {});
-
-  const totalEpsWatched = allAnime.reduce((sum, a) => sum + (Number(a.watched) || 0), 0);
 
   const tabsHtml = STATUS_META.map(
     (s) => `
@@ -107,68 +103,75 @@ export function renderAnimeSpace(container) {
     `
   ).join('');
 
-  const cardsHtml = filtered.length
-    ? filtered
-        .map((a) => {
-          const total = Number(a.total) || 0;
-          const watched = Number(a.watched) || 0;
-          const pct = total > 0 ? Math.min(100, Math.round((watched / total) * 100)) : watched > 0 ? 50 : 0;
-          const epLabel = total > 0 ? `${watched} / ${total} ep` : `${watched} ep`;
-          const subParts = [a.year, a.genres].filter(Boolean).join(' · ');
-          const fbBg = getFallbackStyle(a.title);
-
-          return `
-            <article class="anime-card glass-surface glass-interactive" data-anime-id="${escapeHtml(a.id)}" data-status="${escapeHtml(a.status)}">
-              <div class="anime-poster-wrap" data-open-detail="${escapeHtml(a.id)}">
-                ${
-                  a.poster
-                    ? `<img class="anime-poster-img" src="${escapeHtml(a.poster)}" alt="${escapeHtml(a.title)} cover" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-                       <div class="anime-poster-fallback" style="display:none;background:${fbBg};">${escapeHtml(a.title)}</div>`
-                    : `<div class="anime-poster-fallback" style="background:${fbBg};">${escapeHtml(a.title)}</div>`
-                }
-                <div class="anime-poster-scrim"></div>
-                <div class="anime-poster-meta">
-                  <span class="anime-status-pill" data-status="${escapeHtml(a.status)}">${escapeHtml(STATUS_LABELS[a.status] || a.status)}</span>
-                  ${
-                    a.score
-                      ? `<span class="anime-score-pill">${icon('star').replace('<svg ', '<svg width="11" height="11" ')} ${Number(a.score).toFixed(1)}</span>`
-                      : ''
-                  }
-                </div>
-              </div>
-              <div class="anime-card-body">
-                <div class="anime-title-row" data-open-detail="${escapeHtml(a.id)}">
-                  <h3 class="anime-title" title="${escapeHtml(a.title)}">${escapeHtml(a.title)}</h3>
-                  <div class="anime-subline">${escapeHtml(subParts || 'Personal entry')}</div>
-                </div>
-                <div class="anime-progress-block">
-                  <div class="anime-progress-top">
-                    <span class="anime-ep-counter">${epLabel}</span>
-                    <span class="anime-ep-pct">${total > 0 ? `${pct}%` : 'Ongoing'}</span>
-                  </div>
-                  <div class="progress-track" aria-hidden="true">
-                    <div class="progress-fill" style="width: ${pct}%"></div>
-                  </div>
-                </div>
-                <div class="anime-card-actions">
-                  <div class="ep-stepper">
-                    <button type="button" class="btn-ep-minus" data-ep-delta="-1" data-id="${escapeHtml(a.id)}" aria-label="Decrease watched episodes">−</button>
-                    <button type="button" class="btn-ep-plus" data-ep-delta="1" data-id="${escapeHtml(a.id)}">+1 Ep</button>
-                  </div>
-                  <button type="button" class="btn btn-glass btn-sm" data-open-detail="${escapeHtml(a.id)}">Details</button>
-                </div>
-              </div>
-            </article>
-          `;
-        })
-        .join('')
-    : `
+  let gridHtml = '';
+  if (!allAnime.length) {
+    gridHtml = `
+      <div class="vault-empty-sanctuary glass-surface">
+        <div class="portal-rim-sweep" aria-hidden="true"></div>
+        <div class="empty-prism-orb" aria-hidden="true">${icon('anime')}</div>
+        <h2>Your Anime Vault is clean.</h2>
+        <p>Search MyAnimeList directly below to pull official covers and ratings, or add a title manually.</p>
+        <div class="empty-quick-search">
+          <input type="text" id="empty-jikan-input" class="glass-input" placeholder="Search MyAnimeList (e.g. Frieren, Monster)..." />
+          <button type="button" class="btn btn-primary magnetic" id="empty-jikan-btn">${icon('search')} Search</button>
+        </div>
+        <div id="empty-jikan-results" class="empty-quick-results"></div>
+        <button type="button" class="btn btn-glass btn-sm" id="btn-empty-manual">${icon('plus')} Or add manually</button>
+      </div>
+    `;
+  } else if (!filtered.length) {
+    gridHtml = `
       <div class="empty-state glass-surface" style="grid-column: 1 / -1;">
-        <h3>No titles match this view</h3>
-        <p>Search MyAnimeList live or add an anime manually to start tracking episodes.</p>
+        <h3>Nothing in ${escapeHtml(STATUS_LABELS[filterState.status] || 'this filter')}</h3>
+        <p>Switch tabs above or add a new anime to your vault.</p>
         <button type="button" class="btn btn-primary" id="btn-empty-add">${icon('plus')} Add Anime</button>
       </div>
     `;
+  } else {
+    gridHtml = filtered
+      .map((a) => {
+        const genreText = Array.isArray(a.genres) ? a.genres.join(' · ') : a.genres;
+        const subParts = [a.year, genreText].filter(Boolean).join(' · ');
+        const fbBg = getFallbackStyle(a.title);
+
+        return `
+          <article class="anime-card glass-surface glass-interactive" data-anime-id="${escapeHtml(a.id)}" data-status="${escapeHtml(a.status)}">
+            <div class="anime-card-bg" data-open-detail="${escapeHtml(a.id)}">
+              ${
+                a.poster
+                  ? `<img class="anime-poster-img" src="${escapeHtml(a.poster)}" alt="${escapeHtml(a.title)} poster" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                     <div class="anime-poster-fallback" style="display:none;background:${fbBg};">${escapeHtml(a.title)}</div>`
+                  : `<div class="anime-poster-fallback" style="background:${fbBg};">${escapeHtml(a.title)}</div>`
+              }
+              <div class="anime-poster-scrim"></div>
+            </div>
+
+            <div class="anime-card-top" data-open-detail="${escapeHtml(a.id)}">
+              <span class="anime-status-badge" data-status="${escapeHtml(a.status)}">${escapeHtml(STATUS_LABELS[a.status] || 'To Watch')}</span>
+              ${
+                a.score
+                  ? `<span class="anime-score-pill">${icon('star').replace('<svg ', '<svg width="11" height="11" ')} ${Number(a.score).toFixed(1)}</span>`
+                  : ''
+              }
+            </div>
+
+            <div class="anime-card-overlay">
+              <div data-open-detail="${escapeHtml(a.id)}">
+                <h3 class="anime-title" title="${escapeHtml(a.title)}">${escapeHtml(a.title)}</h3>
+                <div class="anime-subline">${escapeHtml(subParts || 'Personal Vault')}</div>
+              </div>
+
+              <div class="anime-state-switch" role="group" aria-label="Change watch status">
+                <button type="button" class="state-seg-btn ${a.status === 'planned' ? 'is-active' : ''}" data-set-status="planned" data-id="${escapeHtml(a.id)}">To Watch</button>
+                <button type="button" class="state-seg-btn ${a.status === 'watching' ? 'is-active' : ''}" data-set-status="watching" data-id="${escapeHtml(a.id)}">Watching</button>
+                <button type="button" class="state-seg-btn ${a.status === 'watched' ? 'is-active' : ''}" data-set-status="watched" data-id="${escapeHtml(a.id)}">Watched</button>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+  }
 
   container.innerHTML = `
     <section class="anime-view" aria-label="Anime Vault">
@@ -176,62 +179,152 @@ export function renderAnimeSpace(container) {
         <div class="workspace-title-block">
           <h1>Anime Vault</h1>
           <p class="workspace-subtitle">
-            <span class="tabular">${allAnime.length}</span> titles tracked · <span class="tabular">${totalEpsWatched}</span> episodes logged
+            <span class="tabular">${counts.watching}</span> watching · <span class="tabular">${counts.watched}</span> watched · <span class="tabular">${counts.planned}</span> queued
           </p>
         </div>
         <div class="workspace-actions">
-          <button type="button" class="btn btn-primary" id="btn-add-anime">
+          <button type="button" class="btn btn-primary magnetic" id="btn-add-anime">
             ${icon('plus')} Add Anime
           </button>
         </div>
       </div>
 
-      <div class="anime-toolbar glass-surface">
-        <div class="status-tabs" role="tablist" aria-label="Filter by watch status">
-          ${tabsHtml}
-        </div>
-        <div class="anime-filter-controls">
-          <div class="search-wrap">
-            ${icon('search')}
-            <input
-              type="search"
-              class="glass-input"
-              id="anime-local-search"
-              placeholder="Filter your vault..."
-              value="${escapeHtml(filterState.query)}"
-              aria-label="Filter your anime list"
-            />
+      ${
+        allAnime.length
+          ? `
+        <div class="anime-toolbar glass-surface">
+          <div class="status-tabs" role="tablist" aria-label="Filter by watch status">
+            ${tabsHtml}
           </div>
-          <select class="glass-select sort-select" id="anime-sort" aria-label="Sort anime">
-            <option value="updated" ${filterState.sort === 'updated' ? 'selected' : ''}>Recent</option>
-            <option value="score" ${filterState.sort === 'score' ? 'selected' : ''}>Top Rated</option>
-            <option value="progress" ${filterState.sort === 'progress' ? 'selected' : ''}>Progress</option>
-            <option value="title" ${filterState.sort === 'title' ? 'selected' : ''}>Title A–Z</option>
-          </select>
-        </div>
-      </div>
+          <div class="anime-filter-controls">
+            <div class="search-wrap">
+              ${icon('search')}
+              <input
+                type="search"
+                class="glass-input"
+                id="anime-local-search"
+                placeholder="Filter your vault..."
+                value="${escapeHtml(filterState.query)}"
+                aria-label="Filter your anime list"
+              />
+            </div>
+            <select class="glass-select sort-select" id="anime-sort" aria-label="Sort anime">
+              <option value="updated" ${filterState.sort === 'updated' ? 'selected' : ''}>Recent</option>
+              <option value="score" ${filterState.sort === 'score' ? 'selected' : ''}>Top Rated</option>
+              <option value="title" ${filterState.sort === 'title' ? 'selected' : ''}>Title A–Z</option>
+            </select>
+          </div>
+        </div>`
+          : ''
+      }
 
       <div class="anime-grid">
-        ${cardsHtml}
+        ${gridHtml}
       </div>
     </section>
   `;
 
-  container.querySelector('#btn-add-anime')?.addEventListener('click', () => openAddAnimeModal(() => renderAnimeSpace(container)));
-  container.querySelector('#btn-empty-add')?.addEventListener('click', () => openAddAnimeModal(() => renderAnimeSpace(container)));
+  // Choreographed GSAP entrance
+  if (animateEntrance && window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const cards = container.querySelectorAll('.anime-card, .vault-empty-sanctuary');
+    if (cards.length) {
+      window.gsap.fromTo(
+        cards,
+        { autoAlpha: 0, y: 24, scale: 0.96 },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.55, stagger: 0.06, ease: 'power4.out', clearProps: 'transform' }
+      );
+    }
+  }
 
+  // Wire buttons
+  container.querySelector('#btn-add-anime')?.addEventListener('click', () => openAddAnimeModal(() => renderAnimeSpace(container, null, true)));
+  container.querySelector('#btn-empty-add')?.addEventListener('click', () => openAddAnimeModal(() => renderAnimeSpace(container, null, true)));
+  container.querySelector('#btn-empty-manual')?.addEventListener('click', () => openAddAnimeModal(() => renderAnimeSpace(container, null, true)));
+
+  // Inline Empty State Jikan Search
+  const emptyInput = container.querySelector('#empty-jikan-input');
+  const emptyBtn = container.querySelector('#empty-jikan-btn');
+  const emptyResults = container.querySelector('#empty-jikan-results');
+
+  async function runEmptySearch() {
+    const q = emptyInput?.value.trim();
+    if (!q || !emptyResults) return;
+    emptyResults.innerHTML = `<div style="font-size:13px;color:var(--ink-muted);padding:8px 4px;text-align:center;">Searching MyAnimeList...</div>`;
+    try {
+      const res = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=5&sfw=true`);
+      if (!res.ok) throw new Error('rate');
+      const data = await res.json();
+      const hits = data.data || [];
+      if (!hits.length) {
+        emptyResults.innerHTML = `<div style="font-size:13px;color:var(--ink-muted);padding:8px 4px;text-align:center;">No matches found — try another title or add manually.</div>`;
+        return;
+      }
+      emptyResults.innerHTML = hits
+        .map(
+          (item, idx) => `
+            <div class="jikan-item">
+              <img class="jikan-thumb" src="${escapeHtml(item.images?.jpg?.image_url || '')}" alt="" loading="lazy" />
+              <div class="jikan-info">
+                <div class="jikan-title">${escapeHtml(item.title_english || item.title)}</div>
+                <div class="jikan-meta">${item.year || '—'} · Score ${item.score || 'N/A'} · ${(item.genres || []).slice(0, 2).map((g) => g.name).join(' · ')}</div>
+              </div>
+              <button type="button" class="btn btn-glass btn-sm" data-quick-add="${idx}" data-add-status="watching">Watching</button>
+              <button type="button" class="btn btn-primary btn-sm" data-quick-add="${idx}" data-add-status="planned">+ Watchlist</button>
+            </div>
+          `
+        )
+        .join('');
+
+      emptyResults.querySelectorAll('[data-quick-add]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const hit = hits[Number(btn.getAttribute('data-quick-add'))];
+          const st = btn.getAttribute('data-add-status') || 'planned';
+          if (!hit) return;
+          const title = hit.title_english || hit.title || 'Untitled';
+          updateState((s) => {
+            s.anime.unshift({
+              id: uid('ani'),
+              title,
+              status: st,
+              score: hit.score || null,
+              genres: (hit.genres || []).slice(0, 3).map((g) => g.name).join(' · '),
+              year: hit.year || null,
+              poster: hit.images?.jpg?.large_image_url || hit.images?.jpg?.image_url || '',
+              notes: '',
+              updatedAt: Date.now(),
+            });
+          });
+          showToast(`Added "${title}" (${STATUS_LABELS[st]})`, 'success');
+          renderAnimeSpace(container, null, true);
+        });
+      });
+    } catch {
+      emptyResults.innerHTML = `<div style="font-size:13px;color:var(--accent-amber);padding:8px 4px;text-align:center;">Live search unavailable — use "Add manually" below.</div>`;
+    }
+  }
+
+  emptyBtn?.addEventListener('click', runEmptySearch);
+  emptyInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      runEmptySearch();
+    }
+  });
+
+  // Status filter tabs
   container.querySelectorAll('[data-status-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       filterState.status = btn.getAttribute('data-status-filter');
-      renderAnimeSpace(container);
+      renderAnimeSpace(container, null, true);
     });
   });
 
+  // Search filter
   const searchInput = container.querySelector('#anime-local-search');
   searchInput?.addEventListener('input', (e) => {
     filterState.query = e.target.value;
     const pos = e.target.selectionStart;
-    renderAnimeSpace(container);
+    renderAnimeSpace(container, null, false);
     const nextInput = container.querySelector('#anime-local-search');
     if (nextInput) {
       nextInput.focus();
@@ -241,49 +334,43 @@ export function renderAnimeSpace(container) {
 
   container.querySelector('#anime-sort')?.addEventListener('change', (e) => {
     filterState.sort = e.target.value;
-    renderAnimeSpace(container);
+    renderAnimeSpace(container, null, true);
   });
 
-  container.querySelectorAll('[data-ep-delta]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+  // One-click 3-state toggle on each poster card
+  container.querySelectorAll('[data-set-status]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
       const id = btn.getAttribute('data-id');
-      const delta = Number(btn.getAttribute('data-ep-delta'));
-      let toastMsg = '';
-      let toastTone = 'info';
-
+      const nextStatus = btn.getAttribute('data-set-status');
+      let title = '';
       updateState((s) => {
         const item = s.anime.find((x) => x.id === id);
-        if (!item) return;
-        const max = item.total > 0 ? item.total : 9999;
-        const nextVal = Math.max(0, Math.min(max, (Number(item.watched) || 0) + delta));
-        item.watched = nextVal;
+        if (!item || item.status === nextStatus) return;
+        item.status = nextStatus;
         item.updatedAt = Date.now();
-
-        if (delta > 0 && item.status === 'planned' && nextVal > 0) {
-          item.status = 'watching';
-        }
-        if (item.total > 0 && nextVal >= item.total && item.status !== 'completed') {
-          item.status = 'completed';
-          toastMsg = `Completed ${item.title}!`;
-          toastTone = 'success';
-        } else {
-          toastMsg = `${item.title} — Ep ${nextVal}${item.total ? ` / ${item.total}` : ''}`;
-        }
+        title = item.title;
       });
-
-      if (toastMsg) showToast(toastMsg, toastTone);
-      renderAnimeSpace(container);
+      if (title) {
+        const tone = nextStatus === 'watched' ? 'success' : nextStatus === 'watching' ? 'info' : 'amber';
+        showToast(`${title} → ${STATUS_LABELS[nextStatus]}`, tone);
+        renderAnimeSpace(container, null, false);
+      }
     });
   });
 
+  // Open detail modal on poster click
   container.querySelectorAll('[data-open-detail]').forEach((el) => {
     el.addEventListener('click', () => {
       const id = el.getAttribute('data-open-detail');
-      openDetailModal(id, () => renderAnimeSpace(container));
+      openDetailModal(id, () => renderAnimeSpace(container, null, false));
     });
   });
 }
 
+/* --------------------------------------------------------------------------
+   Add Anime Modal (Live Jikan Search + Manual Entry — Zero Episode Fields)
+   -------------------------------------------------------------------------- */
 function openAddAnimeModal(onSaved) {
   const modalRoot = document.getElementById('modal-root');
   if (!modalRoot) return;
@@ -297,7 +384,7 @@ function openAddAnimeModal(onSaved) {
       </div>
       <div class="modal-body">
         <div class="field-group">
-          <label class="field-label" for="jikan-query">Search MyAnimeList (auto-fills cover, episodes & score)</label>
+          <label class="field-label" for="jikan-query">Search MyAnimeList (auto-fills cover & rating)</label>
           <div class="jikan-search-row">
             <input type="text" id="jikan-query" class="glass-input" placeholder="e.g. Solo Leveling, Jujutsu Kaisen, Monster..." />
             <button type="button" class="btn btn-glass" id="btn-jikan-search">Search</button>
@@ -314,26 +401,14 @@ function openAddAnimeModal(onSaved) {
             <div class="field-group">
               <label class="field-label" for="ani-status">Status</label>
               <select id="ani-status" class="glass-select">
+                <option value="planned" selected>To Watch</option>
                 <option value="watching">Watching</option>
-                <option value="planned" selected>Plan to Watch</option>
-                <option value="completed">Completed</option>
-                <option value="on_hold">On Hold</option>
-                <option value="dropped">Dropped</option>
+                <option value="watched">Watched</option>
               </select>
             </div>
             <div class="field-group">
               <label class="field-label" for="ani-score">Score (0–10)</label>
               <input type="number" id="ani-score" class="glass-input tabular" min="0" max="10" step="0.1" placeholder="8.5" />
-            </div>
-          </div>
-          <div class="form-grid-2">
-            <div class="field-group">
-              <label class="field-label" for="ani-watched">Watched Episodes</label>
-              <input type="number" id="ani-watched" class="glass-input tabular" min="0" value="0" />
-            </div>
-            <div class="field-group">
-              <label class="field-label" for="ani-total">Total Episodes (0 if ongoing)</label>
-              <input type="number" id="ani-total" class="glass-input tabular" min="0" value="12" />
             </div>
           </div>
           <div class="form-grid-2">
@@ -352,7 +427,7 @@ function openAddAnimeModal(onSaved) {
           </div>
           <div class="field-group">
             <label class="field-label" for="ani-notes">Personal Notes</label>
-            <textarea id="ani-notes" class="glass-textarea" placeholder="Sub group, arc notes, why you want to watch..."></textarea>
+            <textarea id="ani-notes" class="glass-textarea" placeholder="Why it's on your list, favorite OST, or thoughts..."></textarea>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-glass" data-close-modal>Cancel</button>
@@ -362,6 +437,14 @@ function openAddAnimeModal(onSaved) {
       </div>
     </div>
   `;
+
+  if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.gsap.fromTo(
+      modalRoot.querySelector('.modal-panel'),
+      { autoAlpha: 0, y: 24, scale: 0.96 },
+      { autoAlpha: 1, y: 0, scale: 1, duration: 0.36, ease: 'power3.out' }
+    );
+  }
 
   const close = () => {
     modalRoot.hidden = true;
@@ -397,7 +480,7 @@ function openAddAnimeModal(onSaved) {
               <img class="jikan-thumb" src="${escapeHtml(item.images?.jpg?.image_url || '')}" alt="" loading="lazy" />
               <div class="jikan-info">
                 <div class="jikan-title">${escapeHtml(item.title_english || item.title)}</div>
-                <div class="jikan-meta">${item.year || '—'} · ${item.episodes ? `${item.episodes} ep` : 'Ongoing'} · Score ${item.score || 'N/A'}</div>
+                <div class="jikan-meta">${item.year || '—'} · Score ${item.score || 'N/A'}</div>
               </div>
               <span class="btn btn-glass btn-sm">Fill</span>
             </button>
@@ -410,7 +493,6 @@ function openAddAnimeModal(onSaved) {
           const hit = hits[Number(btn.getAttribute('data-hit-idx'))];
           if (!hit) return;
           modalRoot.querySelector('#ani-title').value = hit.title_english || hit.title || '';
-          modalRoot.querySelector('#ani-total').value = hit.episodes || 0;
           modalRoot.querySelector('#ani-score').value = hit.score || '';
           modalRoot.querySelector('#ani-year').value = hit.year || '';
           modalRoot.querySelector('#ani-genres').value = (hit.genres || []).slice(0, 3).map((g) => g.name).join(' · ');
@@ -437,10 +519,6 @@ function openAddAnimeModal(onSaved) {
     if (!title) return;
 
     const status = modalRoot.querySelector('#ani-status').value;
-    const total = Math.max(0, Number(modalRoot.querySelector('#ani-total').value) || 0);
-    let watched = Math.max(0, Number(modalRoot.querySelector('#ani-watched').value) || 0);
-    if (status === 'completed' && total > 0) watched = total;
-
     const scoreRaw = modalRoot.querySelector('#ani-score').value;
     const score = scoreRaw !== '' ? Math.min(10, Math.max(0, Number(scoreRaw))) : null;
 
@@ -449,8 +527,6 @@ function openAddAnimeModal(onSaved) {
         id: uid('ani'),
         title,
         status,
-        watched,
-        total,
         score,
         genres: modalRoot.querySelector('#ani-genres').value.trim(),
         year: Number(modalRoot.querySelector('#ani-year').value) || null,
@@ -468,6 +544,9 @@ function openAddAnimeModal(onSaved) {
   queryEl.focus();
 }
 
+/* --------------------------------------------------------------------------
+   Edit / Detail Modal
+   -------------------------------------------------------------------------- */
 function openDetailModal(id, onUpdated) {
   const modalRoot = document.getElementById('modal-root');
   const item = getState().anime.find((a) => a.id === id);
@@ -499,16 +578,6 @@ function openDetailModal(id, onUpdated) {
             <input type="number" id="ed-score" class="glass-input tabular" min="0" max="10" step="0.1" value="${item.score ?? ''}" />
           </div>
         </div>
-        <div class="form-grid-2">
-          <div class="field-group">
-            <label class="field-label" for="ed-watched">Watched Episodes</label>
-            <input type="number" id="ed-watched" class="glass-input tabular" min="0" value="${item.watched || 0}" />
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="ed-total">Total Episodes</label>
-            <input type="number" id="ed-total" class="glass-input tabular" min="0" value="${item.total || 0}" />
-          </div>
-        </div>
         <div class="field-group">
           <label class="field-label" for="ed-poster">Poster Image URL</label>
           <input type="url" id="ed-poster" class="glass-input" value="${escapeHtml(item.poster || '')}" />
@@ -527,6 +596,14 @@ function openDetailModal(id, onUpdated) {
       </form>
     </div>
   `;
+
+  if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.gsap.fromTo(
+      modalRoot.querySelector('.modal-panel'),
+      { autoAlpha: 0, y: 20, scale: 0.96 },
+      { autoAlpha: 1, y: 0, scale: 1, duration: 0.32, ease: 'power3.out' }
+    );
+  }
 
   const close = () => {
     modalRoot.hidden = true;
@@ -554,8 +631,6 @@ function openDetailModal(id, onUpdated) {
       if (!target) return;
       target.title = modalRoot.querySelector('#ed-title').value.trim() || target.title;
       target.status = modalRoot.querySelector('#ed-status').value;
-      target.watched = Math.max(0, Number(modalRoot.querySelector('#ed-watched').value) || 0);
-      target.total = Math.max(0, Number(modalRoot.querySelector('#ed-total').value) || 0);
       const sc = modalRoot.querySelector('#ed-score').value;
       target.score = sc !== '' ? Math.min(10, Math.max(0, Number(sc))) : null;
       target.poster = modalRoot.querySelector('#ed-poster').value.trim();

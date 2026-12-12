@@ -1,48 +1,49 @@
 /* ==========================================================================
-   SORA Design Tokens — Apple Liquid Glass Optical System
+   SORA Design Tokens — Dangerous Apple Liquid Glass Optical System
    Atmospheres: Obsidian (Deep Refractive Dark) & Glacier (Luminous Frosted Light)
    ========================================================================== */
 
+@property --rim-angle {
+  syntax: '<angle>';
+  initial-value: 135deg;
+  inherits: false;
+}
+
 :root {
-  /* Typography */
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
   --font-serif: 'Instrument Serif', Georgia, serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Type Scale */
-  --text-xs: 0.75rem;      /* 12px */
-  --text-sm: 0.875rem;     /* 14px */
-  --text-base: 0.9375rem;  /* 15px */
-  --text-lg: 1.125rem;     /* 18px */
-  --text-xl: 1.375rem;     /* 22px */
-  --text-2xl: 1.875rem;    /* 30px */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.875rem;
   --text-3xl: clamp(2.25rem, 4.2vw, 3.5rem);
-  --text-hero: clamp(2.75rem, 5.5vw, 4.75rem);
+  --text-hero: clamp(2.75rem, 5.2vw, 4.5rem);
 
-  /* Radii — Continuous Apple Squircle-inspired scale */
   --radius-sm: 12px;
   --radius-md: 18px;
   --radius-lg: 26px;
   --radius-xl: 34px;
   --radius-pill: 9999px;
 
-  /* Spacing & Layout */
   --header-height: 76px;
-  --container-max: 1240px;
+  --container-max: 1260px;
   --gutter: clamp(18px, 3vw, 40px);
 
-  /* Motion Curves */
-  --ease-liquid: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-liquid: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
-  --dur-fast: 180ms;
+  --dur-fast: 170ms;
   --dur-med: 340ms;
   --dur-slow: 560ms;
 
-  /* Semantic Accents (Zero Violet/Slop — Optical Sapphire, Warm Amber, Emerald, Coral) */
-  --accent-sapphire: #5EB5FF;
-  --accent-sapphire-soft: rgba(94, 181, 255, 0.18);
-  --accent-amber: #F5B056;
-  --accent-amber-soft: rgba(245, 176, 86, 0.18);
+  /* Precision Accents — Sapphire, Molten Amber, Emerald, Coral */
+  --accent-sapphire: #63B8FF;
+  --accent-sapphire-soft: rgba(99, 184, 255, 0.18);
+  --accent-amber: #F7B557;
+  --accent-amber-soft: rgba(247, 181, 87, 0.18);
   --accent-emerald: #4ADE80;
   --accent-emerald-soft: rgba(74, 222, 128, 0.16);
   --accent-coral: #FF7B72;
@@ -50,126 +51,121 @@
 }
 
 /* --------------------------------------------------------------------------
-   Obsidian Atmosphere (Default — Deep Night Optical Glass)
+   Obsidian Atmosphere (Default — High-Contrast Refractive Dark)
    -------------------------------------------------------------------------- */
 [data-theme="obsidian"] {
-  --bg-base: #05070C;
-  --bg-elevated: #0B101A;
+  --bg-base: #03050A;
+  --bg-elevated: #090E18;
 
-  /* Ink Hierarchy — WCAG >= 4.5:1 */
-  --ink-primary: #F4F7FC;
-  --ink-secondary: rgba(226, 236, 250, 0.74);
-  --ink-muted: rgba(196, 212, 235, 0.52);
-  --ink-inverse: #070B12;
+  --ink-primary: #F6F9FF;
+  --ink-secondary: rgba(226, 237, 252, 0.76);
+  --ink-muted: rgba(190, 208, 232, 0.52);
+  --ink-inverse: #050810;
 
-  /* Liquid Glass Surface Layers */
   --glass-bg: linear-gradient(
     148deg,
-    rgba(255, 255, 255, 0.095) 0%,
+    rgba(255, 255, 255, 0.105) 0%,
     rgba(255, 255, 255, 0.042) 48%,
-    rgba(255, 255, 255, 0.022) 100%
+    rgba(255, 255, 255, 0.018) 100%
   );
   --glass-bg-strong: linear-gradient(
     150deg,
-    rgba(255, 255, 255, 0.145) 0%,
-    rgba(255, 255, 255, 0.062) 55%,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.068) 55%,
     rgba(255, 255, 255, 0.032) 100%
   );
-  --glass-bg-subtle: rgba(255, 255, 255, 0.045);
-  --glass-bg-hover: rgba(255, 255, 255, 0.09);
-  --glass-bg-modal: rgba(11, 16, 26, 0.82);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.05);
+  --glass-bg-hover: rgba(255, 255, 255, 0.11);
+  --glass-bg-modal: rgba(8, 12, 22, 0.84);
 
-  /* Refractive Edges & Specular Rims */
-  --glass-border: rgba(255, 255, 255, 0.13);
-  --glass-border-strong: rgba(255, 255, 255, 0.24);
-  --glass-specular-top: rgba(255, 255, 255, 0.34);
-  --glass-specular-left: rgba(255, 255, 255, 0.16);
-  --glass-bevel-bottom: rgba(0, 0, 0, 0.45);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-border-strong: rgba(255, 255, 255, 0.28);
+  --glass-specular-top: rgba(255, 255, 255, 0.42);
+  --glass-specular-left: rgba(255, 255, 255, 0.18);
+  --glass-bevel-bottom: rgba(0, 0, 0, 0.58);
 
-  /* Optical Blur & Saturation */
-  --glass-blur: 28px;
-  --glass-blur-heavy: 42px;
-  --glass-saturate: 180%;
+  --glass-blur: 32px;
+  --glass-blur-heavy: 44px;
+  --glass-saturate: 210%;
 
-  /* Elevation Shadows */
   --shadow-glass:
-    0 20px 50px -18px rgba(0, 0, 0, 0.72),
-    0 4px 16px -4px rgba(0, 0, 0, 0.45);
+    0 24px 60px -20px rgba(0, 0, 0, 0.82),
+    0 4px 18px -4px rgba(0, 0, 0, 0.52);
   --shadow-pill:
-    0 12px 32px -10px rgba(0, 0, 0, 0.65),
-    0 2px 8px rgba(0, 0, 0, 0.35);
+    0 14px 36px -10px rgba(0, 0, 0, 0.74),
+    0 2px 8px rgba(0, 0, 0, 0.4);
 
-  /* Interactive Specular Spotlight */
-  --sheen-color: rgba(255, 255, 255, 0.13);
-  --sheen-rim: rgba(168, 218, 255, 0.42);
+  --sheen-color: rgba(255, 255, 255, 0.16);
+  --rim-glow-a: rgba(124, 198, 255, 0.72);
+  --rim-glow-b: rgba(255, 194, 114, 0.56);
 
-  /* Control Fill */
-  --btn-primary-bg: #F4F7FC;
-  --btn-primary-ink: #060910;
+  --btn-primary-bg: #F6F9FF;
+  --btn-primary-ink: #04070D;
   --btn-primary-hover: #FFFFFF;
 
-  --input-bg: rgba(7, 11, 18, 0.56);
-  --input-border: rgba(255, 255, 255, 0.14);
-  --input-focus: rgba(94, 181, 255, 0.65);
+  --input-bg: rgba(5, 8, 16, 0.62);
+  --input-border: rgba(255, 255, 255, 0.15);
+  --input-focus: rgba(99, 184, 255, 0.72);
 
-  --divider: rgba(255, 255, 255, 0.09);
+  --divider: rgba(255, 255, 255, 0.10);
   --scrollbar-thumb: rgba(255, 255, 255, 0.18);
-  --selection-bg: rgba(94, 181, 255, 0.32);
+  --selection-bg: rgba(99, 184, 255, 0.34);
 }
 
 /* --------------------------------------------------------------------------
    Glacier Atmosphere (Luminous Daylight Liquid Glass)
    -------------------------------------------------------------------------- */
 [data-theme="glacier"] {
-  --bg-base: #EBF1F8;
-  --bg-elevated: #F5F8FC;
+  --bg-base: #EAF1FA;
+  --bg-elevated: #F5F8FD;
 
-  --ink-primary: #0B1320;
-  --ink-secondary: rgba(16, 28, 46, 0.74);
-  --ink-muted: rgba(24, 42, 68, 0.54);
+  --ink-primary: #09111E;
+  --ink-secondary: rgba(14, 26, 44, 0.76);
+  --ink-muted: rgba(22, 40, 66, 0.54);
   --ink-inverse: #F8FAFC;
 
   --glass-bg: linear-gradient(
     148deg,
-    rgba(255, 255, 255, 0.68) 0%,
-    rgba(255, 255, 255, 0.44) 52%,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.46) 52%,
     rgba(255, 255, 255, 0.32) 100%
   );
   --glass-bg-strong: linear-gradient(
     150deg,
-    rgba(255, 255, 255, 0.84) 0%,
-    rgba(255, 255, 255, 0.58) 55%,
-    rgba(255, 255, 255, 0.42) 100%
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(255, 255, 255, 0.60) 55%,
+    rgba(255, 255, 255, 0.44) 100%
   );
-  --glass-bg-subtle: rgba(255, 255, 255, 0.42);
-  --glass-bg-hover: rgba(255, 255, 255, 0.72);
-  --glass-bg-modal: rgba(245, 249, 255, 0.86);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.44);
+  --glass-bg-hover: rgba(255, 255, 255, 0.76);
+  --glass-bg-modal: rgba(244, 249, 255, 0.88);
 
-  --glass-border: rgba(255, 255, 255, 0.72);
-  --glass-border-strong: rgba(255, 255, 255, 0.92);
-  --glass-specular-top: rgba(255, 255, 255, 0.96);
-  --glass-specular-left: rgba(255, 255, 255, 0.75);
-  --glass-bevel-bottom: rgba(15, 32, 60, 0.08);
+  --glass-border: rgba(255, 255, 255, 0.76);
+  --glass-border-strong: rgba(255, 255, 255, 0.96);
+  --glass-specular-top: rgba(255, 255, 255, 0.98);
+  --glass-specular-left: rgba(255, 255, 255, 0.78);
+  --glass-bevel-bottom: rgba(14, 32, 60, 0.08);
 
-  --glass-blur: 28px;
-  --glass-blur-heavy: 40px;
-  --glass-saturate: 190%;
+  --glass-blur: 30px;
+  --glass-blur-heavy: 42px;
+  --glass-saturate: 200%;
 
   --shadow-glass:
-    0 22px 48px -20px rgba(15, 34, 66, 0.16),
+    0 24px 52px -20px rgba(15, 34, 66, 0.17),
     0 4px 16px -4px rgba(15, 34, 66, 0.08);
   --shadow-pill:
     0 12px 28px -10px rgba(15, 34, 66, 0.14),
     0 2px 6px rgba(15, 34, 66, 0.06);
 
-  --sheen-color: rgba(255, 255, 255, 0.48);
-  --sheen-rim: rgba(14, 116, 214, 0.35);
+  --sheen-color: rgba(255, 255, 255, 0.56);
+  --rim-glow-a: rgba(14, 116, 214, 0.46);
+  --rim-glow-b: rgba(217, 119, 6, 0.36);
 
-  --btn-primary-bg: #0D1626;
+  --btn-primary-bg: #0A1322;
   --btn-primary-ink: #F8FAFC;
-  --btn-primary-hover: #18253D;
+  --btn-primary-hover: #17253D;
 
-  --input-bg: rgba(255, 255, 255, 0.62);
+  --input-bg: rgba(255, 255, 255, 0.66);
   --input-border: rgba(15, 32, 60, 0.14);
   --input-focus: rgba(14, 116, 214, 0.55);
 

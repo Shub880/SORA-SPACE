@@ -15,7 +15,7 @@ const BLOCKS = [
   { id: 'anytime', label: 'Flexible / Anytime', icon: 'layers' },
 ];
 
-let focusFilter = 'all'; // 'all' | 'essential' | 'remaining'
+let focusFilter = 'all';
 
 let sanctuaryState = {
   active: false,
@@ -82,9 +82,7 @@ function isOverdue(task) {
   const [h, m] = task.time.split(':').map(Number);
   if (Number.isNaN(h) || Number.isNaN(m)) return false;
   const now = new Date();
-  const dueMinutes = h * 60 + m;
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  return nowMinutes > dueMinutes;
+  return now.getHours() * 60 + now.getMinutes() > h * 60 + m;
 }
 
 function getNextTask(tasks) {
@@ -96,8 +94,15 @@ function getNextTask(tasks) {
 
 export function getFocusSummary(state) {
   const tasks = state.tasks || [];
+  if (!tasks.length) {
+    return {
+      primary: 'Clean Slate · 0 Tasks',
+      secondary: 'Schedule your first time-blocked task or start Deep Focus',
+      pct: 0,
+    };
+  }
   const doneCount = tasks.filter((t) => t.done).length;
-  const pct = tasks.length > 0 ? Math.round((doneCount / tasks.length) * 100) : 0;
+  const pct = Math.round((doneCount / tasks.length) * 100);
   const next = getNextTask(tasks);
   return {
     primary: `${doneCount} / ${tasks.length} Tasks Complete`,
@@ -108,10 +113,10 @@ export function getFocusSummary(state) {
   };
 }
 
-export function renderFocusSpace(container) {
+export function renderFocusSpace(container, _navigate, animateEntrance = true) {
   const state = getState();
   const tasks = state.tasks || [];
-  const stats = state.focusStats || { sessionsCompleted: 0, minutesFocused: 0, streakDays: 1 };
+  const stats = state.focusStats || { sessionsCompleted: 0, minutesFocused: 0, streakDays: 0 };
 
   const totalCount = tasks.length;
   const doneCount = tasks.filter((t) => t.done).length;
@@ -192,14 +197,14 @@ export function renderFocusSpace(container) {
         <div class="workspace-title-block">
           <h1>Daily Focus</h1>
           <p class="workspace-subtitle">
-            Anchor your hours, protect your attention, and finish what matters on time.
+            Anchor your hours, silence distractions, and finish what matters on time.
           </p>
         </div>
         <div class="workspace-actions">
           <button type="button" class="btn btn-glass" id="btn-new-day" title="Reset daily routines for a fresh morning">
             ${icon('refresh')} Start New Day
           </button>
-          <button type="button" class="btn btn-primary" id="btn-open-sanctuary">
+          <button type="button" class="btn btn-primary magnetic" id="btn-open-sanctuary">
             ${icon('play')} Deep Focus
           </button>
         </div>
@@ -215,7 +220,7 @@ export function renderFocusSpace(container) {
             required
             aria-label="New task title"
           />
-          <button type="submit" class="btn btn-primary">${icon('plus')} Add Task</button>
+          <button type="submit" class="btn btn-primary magnetic">${icon('plus')} Add Task</button>
         </div>
         <div class="quick-add-options">
           <input type="time" class="glass-input tabular" id="task-time-input" aria-label="Scheduled time" title="Scheduled time" />
@@ -243,19 +248,24 @@ export function renderFocusSpace(container) {
         </div>
       </form>
 
-      <div class="focus-filter-bar" role="tablist" aria-label="Filter tasks">
-        <button type="button" class="status-tab ${focusFilter === 'all' ? 'is-active' : ''}" data-focus-filter="all">All Tasks <span class="status-count">${totalCount}</span></button>
-        <button type="button" class="status-tab ${focusFilter === 'essential' ? 'is-active' : ''}" data-focus-filter="essential">Essential Only <span class="status-count">${tasks.filter((t) => t.priority === 'essential').length}</span></button>
-        <button type="button" class="status-tab ${focusFilter === 'remaining' ? 'is-active' : ''}" data-focus-filter="remaining">Remaining <span class="status-count">${totalCount - doneCount}</span></button>
-      </div>
+      ${
+        totalCount
+          ? `
+        <div class="focus-filter-bar" role="tablist" aria-label="Filter tasks">
+          <button type="button" class="status-tab ${focusFilter === 'all' ? 'is-active' : ''}" data-focus-filter="all">All Tasks <span class="status-count">${totalCount}</span></button>
+          <button type="button" class="status-tab ${focusFilter === 'essential' ? 'is-active' : ''}" data-focus-filter="essential">Essential Only <span class="status-count">${tasks.filter((t) => t.priority === 'essential').length}</span></button>
+          <button type="button" class="status-tab ${focusFilter === 'remaining' ? 'is-active' : ''}" data-focus-filter="remaining">Remaining <span class="status-count">${totalCount - doneCount}</span></button>
+        </div>`
+          : ''
+      }
 
       <div class="focus-layout">
         <div class="focus-stream">
           ${
             groupsHtml ||
             `<div class="empty-state glass-surface">
-               <h3>Clean slate</h3>
-               <p>No tasks in this filter. Add 3 essential time-blocked tasks above to stay on schedule.</p>
+               <h3>Your day is a clean slate.</h3>
+               <p>Add 3 essential tasks with exact times above so distractions never steal your momentum.</p>
              </div>`
           }
         </div>
@@ -272,8 +282,8 @@ export function renderFocusSpace(container) {
 
             <div class="compass-up-next">
               <span class="up-next-label">Up Next</span>
-              <div class="up-next-task">${nextTask ? escapeHtml(nextTask.title) : 'Everything completed'}</div>
-              <div class="up-next-time">${nextTask ? `${nextTask.time ? nextTask.time : 'Flexible'} · ${nextTask.duration || 25} min` : 'Enjoy your Anime Vault'}</div>
+              <div class="up-next-task">${nextTask ? escapeHtml(nextTask.title) : 'No pending tasks'}</div>
+              <div class="up-next-time">${nextTask ? `${nextTask.time ? nextTask.time : 'Flexible'} · ${nextTask.duration || 25} min` : 'Add a task or launch free Deep Focus'}</div>
               ${
                 nextTask
                   ? `<button type="button" class="btn btn-glass btn-sm" style="margin-top:8px;align-self:flex-start;" data-launch-focus="${escapeHtml(nextTask.id)}">${icon('play')} Lock In Now</button>`
@@ -305,10 +315,18 @@ export function renderFocusSpace(container) {
     </section>
   `;
 
+  if (animateEntrance && window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.gsap.fromTo(
+      container.querySelectorAll('.quick-add-bar, .time-group, .empty-state, .compass-card'),
+      { autoAlpha: 0, y: 20 },
+      { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.06, ease: 'power4.out', clearProps: 'transform' }
+    );
+  }
+
   container.querySelectorAll('[data-focus-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       focusFilter = btn.getAttribute('data-focus-filter');
-      renderFocusSpace(container);
+      renderFocusSpace(container, null, false);
     });
   });
 
@@ -349,7 +367,7 @@ export function renderFocusSpace(container) {
     });
 
     showToast('Task scheduled', 'success');
-    renderFocusSpace(container);
+    renderFocusSpace(container, null, false);
   });
 
   container.querySelectorAll('[data-toggle-task]').forEach((btn) => {
@@ -363,7 +381,7 @@ export function renderFocusSpace(container) {
         completedNow = task.done;
       });
       if (completedNow) showToast('Task completed — momentum up', 'success');
-      renderFocusSpace(container);
+      renderFocusSpace(container, null, false);
     });
   });
 
@@ -374,7 +392,7 @@ export function renderFocusSpace(container) {
         s.tasks = s.tasks.filter((t) => t.id !== id);
       });
       showToast('Task removed', 'amber');
-      renderFocusSpace(container);
+      renderFocusSpace(container, null, false);
     });
   });
 
@@ -390,18 +408,18 @@ export function renderFocusSpace(container) {
       s.focusStats.lastActiveDate = new Date().toISOString().slice(0, 10);
     });
     showToast('Fresh day started — daily routines reset', 'success');
-    renderFocusSpace(container);
+    renderFocusSpace(container, null, false);
   });
 
   container.querySelector('#btn-open-sanctuary')?.addEventListener('click', () => {
-    openSanctuary(nextTask, () => renderFocusSpace(container));
+    openSanctuary(nextTask, () => renderFocusSpace(container, null, false));
   });
 
   container.querySelectorAll('[data-launch-focus]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const id = btn.getAttribute('data-launch-focus');
       const task = getState().tasks.find((t) => t.id === id);
-      openSanctuary(task || null, () => renderFocusSpace(container));
+      openSanctuary(task || null, () => renderFocusSpace(container, null, false));
     });
   });
 }
@@ -424,7 +442,7 @@ function playSoftChime() {
     osc.start();
     osc.stop(ctx.currentTime + 1.25);
   } catch {
-    // Audio optional
+    // optional
   }
 }
 
@@ -456,7 +474,7 @@ function openSanctuary(task, onExitRefresh) {
   const radius = 104;
   const circumference = 2 * Math.PI * radius;
 
-  function renderSanctuaryUI() {
+  function renderSanctuaryUI(animate = false) {
     const progress = sanctuaryState.totalSeconds > 0
       ? (sanctuaryState.totalSeconds - sanctuaryState.remainingSeconds) / sanctuaryState.totalSeconds
       : 0;
@@ -465,6 +483,7 @@ function openSanctuary(task, onExitRefresh) {
     root.hidden = false;
     root.innerHTML = `
       <div class="sanctuary-card glass-surface ${sanctuaryState.running ? 'is-running' : ''}" role="dialog" aria-modal="true" aria-label="Deep Focus Sanctuary">
+        <div class="portal-rim-sweep" aria-hidden="true"></div>
         <div class="sanctuary-aura" aria-hidden="true"></div>
         <div class="sanctuary-task-name">${escapeHtml(sanctuaryState.taskTitle)}</div>
 
@@ -516,11 +535,19 @@ function openSanctuary(task, onExitRefresh) {
       </div>
     `;
 
+    if (animate && window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      window.gsap.fromTo(
+        root.querySelector('.sanctuary-card'),
+        { autoAlpha: 0, scale: 0.92, y: 20 },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.45, ease: 'power4.out' }
+      );
+    }
+
     root.querySelector('#btn-ambient-sound')?.addEventListener('click', () => {
       sanctuaryState.ambientOn = !sanctuaryState.ambientOn;
       if (sanctuaryState.ambientOn) startAmbientNoise();
       else stopAmbientNoise();
-      renderSanctuaryUI();
+      renderSanctuaryUI(false);
     });
 
     root.querySelectorAll('[data-preset-min]').forEach((btn) => {
@@ -530,7 +557,7 @@ function openSanctuary(task, onExitRefresh) {
         sanctuaryState.running = false;
         sanctuaryState.totalSeconds = m * 60;
         sanctuaryState.remainingSeconds = m * 60;
-        renderSanctuaryUI();
+        renderSanctuaryUI(false);
       });
     });
 
@@ -538,10 +565,10 @@ function openSanctuary(task, onExitRefresh) {
       if (sanctuaryState.running) {
         clearInterval(sanctuaryState.intervalId);
         sanctuaryState.running = false;
-        renderSanctuaryUI();
+        renderSanctuaryUI(false);
       } else {
         sanctuaryState.running = true;
-        renderSanctuaryUI();
+        renderSanctuaryUI(false);
         sanctuaryState.intervalId = setInterval(() => {
           sanctuaryState.remainingSeconds = Math.max(0, sanctuaryState.remainingSeconds - 1);
           const digitsEl = root.querySelector('#sanctuary-digits');
@@ -563,7 +590,7 @@ function openSanctuary(task, onExitRefresh) {
               s.focusStats.minutesFocused += earnedMin;
             });
             showToast(`Session complete! +${earnedMin}m deep work logged`, 'success', 4000);
-            renderSanctuaryUI();
+            renderSanctuaryUI(false);
           }
         }, 1000);
       }
@@ -600,7 +627,7 @@ function openSanctuary(task, onExitRefresh) {
     root.innerHTML = '';
   }
 
-  renderSanctuaryUI();
+  renderSanctuaryUI(true);
 }
 
 function capitalize(str = '') {

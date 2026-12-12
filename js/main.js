@@ -3,7 +3,7 @@
  */
 
 import { SPACES, getSpaceById } from './core/registry.js';
-import { getState, updateState, exportJSON, importJSON, resetToDefaults } from './core/store.js';
+import { getState, updateState, exportJSON, importJSON, clearAllData } from './core/store.js';
 import { initAmbientBackdrop } from './core/backdrop.js';
 import { initGlassPhysics } from './core/glass-physics.js';
 import { renderHub, cleanupHub } from './modules/hub.js';
@@ -21,7 +21,7 @@ let currentRoute = 'hub';
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', theme === 'glacier' ? '#EBF1F8' : '#05070C');
+  if (metaTheme) metaTheme.setAttribute('content', theme === 'glacier' ? '#EAF1FA' : '#03050A');
   const slot = themeBtn?.querySelector('[data-icon="theme"]');
   if (slot) slot.innerHTML = theme === 'glacier' ? icon('moon') : icon('sun');
 }
@@ -80,7 +80,7 @@ function renderRoute() {
   const renderContent = () => {
     if (space) {
       document.title = `${space.name} — SORA`;
-      space.render(stage, navigate);
+      space.render(stage, navigate, true);
     } else {
       document.title = 'SORA — Personal Operating Space';
       renderHub(stage, navigate);
@@ -94,8 +94,8 @@ function renderRoute() {
     renderContent();
     window.gsap.fromTo(
       stage,
-      { autoAlpha: 0, y: 12 },
-      { autoAlpha: 1, y: 0, duration: 0.36, ease: 'power3.out', clearProps: 'transform' }
+      { autoAlpha: 0, y: 10 },
+      { autoAlpha: 1, y: 0, duration: 0.34, ease: 'power3.out', clearProps: 'transform' }
     );
   } else {
     renderContent();
@@ -125,12 +125,20 @@ function openBackupModal() {
           </label>
         </div>
         <div style="padding-top:14px;border-top:1px solid var(--divider);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-          <span style="font-size:var(--text-xs);color:var(--ink-muted);">Want to start fresh with default starter examples?</span>
-          <button type="button" class="btn btn-danger btn-sm" id="btn-reset-data">Reset Starter Data</button>
+          <span style="font-size:var(--text-xs);color:var(--ink-muted);">Wipe all saved anime and tasks to start completely empty.</span>
+          <button type="button" class="btn btn-danger btn-sm" id="btn-reset-data">Clear All Data</button>
         </div>
       </div>
     </div>
   `;
+
+  if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.gsap.fromTo(
+      modalRoot.querySelector('.modal-panel'),
+      { autoAlpha: 0, y: 20, scale: 0.96 },
+      { autoAlpha: 1, y: 0, scale: 1, duration: 0.32, ease: 'power3.out' }
+    );
+  }
 
   const close = () => {
     modalRoot.hidden = true;
@@ -172,11 +180,11 @@ function openBackupModal() {
   });
 
   modalRoot.querySelector('#btn-reset-data').addEventListener('click', () => {
-    resetToDefaults();
+    clearAllData();
     applyTheme(getState().theme);
     close();
     renderRoute();
-    showToast('Restored starter data', 'amber');
+    showToast('All data cleared', 'amber');
   });
 }
 
@@ -210,6 +218,10 @@ function initKeyboardShortcuts() {
 }
 
 function boot() {
+  if (window.gsap && window.Flip) {
+    window.gsap.registerPlugin(window.Flip);
+  }
+
   applyTheme(getState().theme);
 
   const backupSlot = backupBtn?.querySelector('[data-icon="backup"]');

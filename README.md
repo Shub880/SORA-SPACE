@@ -1,8 +1,8 @@
 # SORA — Personal Operating Space
 
-A modular, Apple Liquid Glass personal web application combining an **Anime Vault** (with live MyAnimeList search via Jikan API) and a **Daily Focus** workspace (time-blocked tasks + fullscreen Deep Focus sanctuary), architected so you can plug in new personal spaces anytime.
+A modular, Apple Liquid Glass personal web application combining an **Anime Vault** (clean watchlist with live MyAnimeList search via Jikan API and instant Watching / Watched status toggles) and a **Daily Focus** workspace (time-blocked tasks + fullscreen Deep Focus sanctuary), architected so you can plug in new personal spaces anytime.
 
-Built with native HTML, CSS, and ES Modules — **zero build step required** for GitHub Pages.
+Built with native HTML, CSS, ES Modules, GSAP 3, and a custom WebGL2 GLSL liquid caustic backdrop — **zero build step required** for GitHub Pages. Starts 100% clean with zero pre-loaded items.
 
 ## Deploy to GitHub Pages
 
@@ -22,17 +22,17 @@ sora-space/
 ├── styles/
 │   ├── tokens.css        # Obsidian (dark) & Glacier (light) Liquid Glass tokens
 │   ├── base.css          # Reset, typography, buttons, form controls
-│   ├── glass.css         # Optical blur, specular rims, floating dock, modals
+│   ├── glass.css         # Optical blur, animated prismatic rims, floating dock, modals
 │   ├── hub.css           # Spatial Space Chooser portal
-│   ├── anime.css         # Anime Vault grid, progress tracks, Jikan search
+│   ├── anime.css         # Full-bleed poster cards, 3-state status toggle, empty sanctuary
 │   └── focus.css         # Time-blocked daily list & Deep Focus Sanctuary
 └── js/
     ├── main.js           # Hash router, theme engine, dock indicator, JSON backup
     ├── core/
     │   ├── registry.js   # <-- Add new Spaces here
-    │   ├── store.js      # Reactive localStorage persistence + JSON export/import
-    │   ├── backdrop.js   # Hardware-accelerated optical fluid light canvas
-    │   ├── glass-physics.js
+    │   ├── store.js      # Clean-slate localStorage persistence + JSON export/import
+    │   ├── backdrop.js   # WebGL2 GLSL ES 3.00 domain-warped liquid caustic shader
+    │   ├── glass-physics.js # Cursor-tracked specular sheen & GSAP magnetic physics
     │   └── toast.js
     └── modules/
         ├── hub.js

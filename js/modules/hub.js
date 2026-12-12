@@ -1,5 +1,5 @@
 /**
- * SORA Hub Portal — Spatial Space Chooser
+ * SORA Hub Portal — Choreographed Spatial Space Chooser
  */
 
 import { SPACES } from '../core/registry.js';
@@ -49,6 +49,7 @@ export function renderHub(container, navigate) {
         data-accent="${escapeHtml(space.accent)}"
         aria-label="Open ${escapeHtml(space.name)}"
       >
+        <div class="portal-rim-sweep" aria-hidden="true"></div>
         <div class="portal-aura" aria-hidden="true"></div>
         <div>
           <div class="portal-top">
@@ -109,10 +110,23 @@ export function renderHub(container, navigate) {
     </section>
   `;
 
-  container.querySelectorAll('.portal-card').forEach((card) => {
+  // Portal Surge Exit Transition on click
+  const cards = Array.from(container.querySelectorAll('.portal-card'));
+  cards.forEach((card) => {
     card.addEventListener('click', () => {
       const id = card.getAttribute('data-space-id');
-      navigate(`#/${id}`);
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (window.gsap && !reduceMotion) {
+        const others = cards.filter((c) => c !== card);
+        const tl = window.gsap.timeline({
+          onComplete: () => navigate(`#/${id}`),
+        });
+        tl.to(others, { autoAlpha: 0, scale: 0.94, duration: 0.22, ease: 'power2.in' }, 0)
+          .to(container.querySelectorAll('.hub-intro, .hub-extension-bar'), { autoAlpha: 0, y: -12, duration: 0.2, ease: 'power2.in' }, 0)
+          .to(card, { scale: 1.03, autoAlpha: 0, duration: 0.26, ease: 'power3.in' }, 0.04);
+      } else {
+        navigate(`#/${id}`);
+      }
     });
   });
 
@@ -125,12 +139,39 @@ export function renderHub(container, navigate) {
     clockEl.textContent = formatClock(new Date());
   }, 1000);
 
+  // Choreographed GSAP Timeline Entrance
   if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    window.gsap.fromTo(
-      container.querySelectorAll('.hub-intro, .portal-card, .hub-extension-bar'),
-      { autoAlpha: 0, y: 18 },
-      { autoAlpha: 1, y: 0, duration: 0.52, stagger: 0.08, ease: 'power3.out', clearProps: 'transform' }
-    );
+    const tl = window.gsap.timeline({ defaults: { ease: 'power4.out' } });
+    tl.fromTo(
+      container.querySelector('.hub-date-line'),
+      { autoAlpha: 0, y: 10 },
+      { autoAlpha: 1, y: 0, duration: 0.45 },
+      0
+    )
+      .fromTo(
+        container.querySelector('.hub-headline'),
+        { autoAlpha: 0, y: 24, clipPath: 'inset(0 0 100% 0)' },
+        { autoAlpha: 1, y: 0, clipPath: 'inset(0 0 0% 0)', duration: 0.65, clearProps: 'clipPath,transform' },
+        0.05
+      )
+      .fromTo(
+        container.querySelector('.hub-clock-block'),
+        { autoAlpha: 0, x: 14 },
+        { autoAlpha: 1, x: 0, duration: 0.55, clearProps: 'transform' },
+        0.12
+      )
+      .fromTo(
+        cards,
+        { autoAlpha: 0, y: 28, scale: 0.96 },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.62, stagger: 0.1, clearProps: 'transform' },
+        0.16
+      )
+      .fromTo(
+        container.querySelector('.hub-extension-bar'),
+        { autoAlpha: 0, y: 16 },
+        { autoAlpha: 1, y: 0, duration: 0.5, clearProps: 'transform' },
+        0.32
+      );
   }
 }
 

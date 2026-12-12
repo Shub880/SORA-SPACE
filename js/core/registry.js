@@ -21,7 +21,7 @@ export const SPACES = [
     icon: 'anime',
     accent: 'sapphire',
     shortcut: '1',
-    description: 'Track what you are watching, search live MyAnimeList metadata, and log episodes with zero friction.',
+    description: 'Curate your watchlist, search live MyAnimeList metadata, and flip between Watching and Watched in one tap.',
     getSummary: getAnimeSummary,
     render: renderAnimeSpace,
   },
